@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_switchboard_tile"
+        android:shortcutId="shortcut_1"
+        android:shortcutLongLabel="@string/switchboard_action_push_screen_to_pc"
+        android:shortcutShortLabel="@string/switchboard_action_push_screen_to_pc">
+        <intent
+            android:action="io.github.okkieokkals.switchboard.RUN_ACTION"
+            android:targetClass="com.danielealbano.androidremotecontrolmcp.core.triggers.ShortcutTriggerActivity"
+            android:targetPackage="io.github.okkieokkals.switchboard">
+            <extra
+                android:name="action_id"
+                android:value="push_screen_to_pc" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_switchboard_tile"
+        android:shortcutId="shortcut_2"
+        android:shortcutLongLabel="@string/switchboard_action_open_control_assistant"
+        android:shortcutShortLabel="@string/switchboard_action_open_control_assistant">
+        <intent
+            android:action="io.github.okkieokkals.switchboard.RUN_ACTION"
+            android:targetClass="com.danielealbano.androidremotecontrolmcp.core.triggers.ShortcutTriggerActivity"
+            android:targetPackage="io.github.okkieokkals.switchboard">
+            <extra
+                android:name="action_id"
+                android:value="open_control_assistant" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_switchboard_tile"
+        android:shortcutId="shortcut_3"
+        android:shortcutLongLabel="@string/switchboard_action_cycle_safety_mode"
+        android:shortcutShortLabel="@string/switchboard_action_cycle_safety_mode">
+        <intent
+            android:action="io.github.okkieokkals.switchboard.RUN_ACTION"
+            android:targetClass="com.danielealbano.androidremotecontrolmcp.core.triggers.ShortcutTriggerActivity"
+            android:targetPackage="io.github.okkieokkals.switchboard">
+            <extra
+                android:name="action_id"
+                android:value="cycle_safety_mode" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_switchboard_tile"
+        android:shortcutId="shortcut_4"
+        android:shortcutLongLabel="@string/switchboard_action_push_clipboard_to_pc"
+        android:shortcutShortLabel="@string/switchboard_action_push_clipboard_to_pc">
+        <intent
+            android:action="io.github.okkieokkals.switchboard.RUN_ACTION"
+            android:targetClass="com.danielealbano.androidremotecontrolmcp.core.triggers.ShortcutTriggerActivity"
+            android:targetPackage="io.github.okkieokkals.switchboard">
+            <extra
+                android:name="action_id"
+                android:value="push_clipboard_to_pc" />
+        </intent>
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,149 @@
+package com.danielealbano.androidremotecontrolmcp.core.settings
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import com.danielealbano.androidremotecontrolmcp.core.triggers.DEFAULT_TRIGGER_SLOTS
+import com.danielealbano.androidremotecontrolmcp.core.triggers.TriggerSlot
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@DisplayName("SwitchboardSettingsRepository")
+class SwitchboardSettingsRepositoryTest {
+    @TempDir
+    lateinit var tempDir: File
+
+    @Test
+    fun `safety mode cycles read only then ask first then full auto`() {
+        assertEquals(SafetyMode.ASK_FIRST, SafetyMode.READ_ONLY.next())
+        assertEquals(SafetyMode.FULL_AUTO, SafetyMode.ASK_FIRST.next())
+        assertEquals(SafetyMode.READ_ONLY, SafetyMode.FULL_AUTO.next())
+        assertEquals(SafetyMode.ASK_FIRST, SafetyMode.fromStored(null))
+        assertEquals(SafetyMode.ASK_FIRST, SafetyMode.fromStored("NOPE"))
+        assertEquals(SafetyMode.FULL_AUTO, SafetyMode.fromStored("FULL_AUTO"))
+    }
+
+    @Test
+    fun `every key round trips and the safety flows match the snapshot`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val store =
+                PreferenceDataStoreFactory.create(
+                    scope = backgroundScope,
+                    produceFile = { File(tempDir, "round.preferences_pb") },
+                )
+            val repo = SwitchboardSettingsRepository(store, backgroundScope)
+
+            assertEquals(SafetyMode.ASK_FIRST, repo.safetyMode.value)
+            assertEquals(DEFAULT_BLOCKED_PACKAGES, repo.blockedPackages.value)
+            assertEquals("", repo.pcEndpointUrl.value)
+            assertEquals("", repo.pcBearerToken.value)
+            assertEquals(DEFAULT_CLOUD_API_URL, repo.cloudApiUrl.value)
+            assertEquals("", repo.cloudApiKey.value)
+            assertEquals(DEFAULT_CLOUD_MODEL, repo.cloudModel.value)
+            assertFalse(repo.essentialKeyEnabled.value)
+            assertEquals(DEFAULT_TRIGGER_SLOTS, repo.triggerSlots.value)
+
+            val blocked = setOf("com.example.bank")
+            val slots = LinkedHashMap(DEFAULT_TRIGGER_SLOTS)
+            slots[TriggerSlot.SHORTCUT_1] = "custom_action"
+            repo.setSafetyMode(SafetyMode.READ_ONLY)
+            repo.setBlockedPackages(blocked)
+            repo.setPcEndpointUrl("http://127.0.0.1:8787/ingest")
+            repo.setPcBearerToken("local-token")
+            repo.setCloudApiUrl("https://example.test/v1/chat/completions")
+            repo.setCloudApiKey("test-key")
+            repo.setCloudModel("grok-test")
+            repo.setEssentialKeyEnabled(true)
+            repo.setTriggerSlots(slots)
+
+            val stored = repo.settings.first { it.safetyMode == SafetyMode.READ_ONLY && it.essentialKeyEnabled }
+            assertEquals(stored.safetyMode, repo.safetyMode.value)
+            assertEquals(blocked, repo.blockedPackages.value)
+            assertEquals("http://127.0.0.1:8787/ingest", repo.pcEndpointUrl.value)
+            assertEquals("local-token", repo.pcBearerToken.value)
+            assertEquals("https://example.test/v1/chat/completions", repo.cloudApiUrl.value)
+            assertEquals("test-key", repo.cloudApiKey.value)
+            assertEquals("grok-test", repo.cloudModel.value)
+            assertTrue(repo.essentialKeyEnabled.value)
+            assertEquals("custom_action", repo.triggerSlots.value[TriggerSlot.SHORTCUT_1])
+            assertEquals(stored, repo.settings.value)
+
+            val reopened = SwitchboardSettingsRepository(store, backgroundScope)
+            assertEquals(stored, reopened.settings.first { it.cloudModel == "grok-test" })
+        }
+
+    @Test
+    fun `one slot update keeps the other default slots`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = repository("slot")
+            repo.mapTrigger(TriggerSlot.ESSENTIAL_LONG, "push_screen_to_pc")
+            val slots = repo.settings.first { it.triggerSlots[TriggerSlot.ESSENTIAL_LONG] == "push_screen_to_pc" }.triggerSlots
+            assertEquals("push_screen_to_pc", slots[TriggerSlot.ESSENTIAL_LONG])
+            assertEquals(DEFAULT_TRIGGER_SLOTS[TriggerSlot.SHORTCUT_2], slots[TriggerSlot.SHORTCUT_2])
+        }
+
+    @Test
+    fun `an unknown safety mode and unreadable slot json fall back without throwing`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val store =
+                PreferenceDataStoreFactory.create(
+                    scope = backgroundScope,
+                    produceFile = { File(tempDir, "fallback.preferences_pb") },
+                )
+            val repo = SwitchboardSettingsRepository(store, backgroundScope)
+            repo.setSafetyMode(SafetyMode.FULL_AUTO)
+            repo.mapTrigger(TriggerSlot.SHORTCUT_4, "custom_prompt_push")
+            repo.settings.first { it.safetyMode == SafetyMode.FULL_AUTO }
+
+            store.edit { prefs ->
+                prefs[SwitchboardPreferenceKeys.safetyMode] = "NOPE"
+                prefs[SwitchboardPreferenceKeys.triggerSlots] = "not-json"
+            }
+
+            val stored =
+                repo.settings.first {
+                    it.safetyMode == SafetyMode.ASK_FIRST && it.triggerSlots == DEFAULT_TRIGGER_SLOTS
+                }
+            assertEquals(SafetyMode.ASK_FIRST, stored.safetyMode)
+            assertEquals(DEFAULT_TRIGGER_SLOTS, repo.triggerSlots.value)
+        }
+
+    @Test
+    fun `an empty slot object is stored as an empty map and an empty block list sticks`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val store =
+                PreferenceDataStoreFactory.create(
+                    scope = backgroundScope,
+                    produceFile = { File(tempDir, "empty.preferences_pb") },
+                )
+            val repo = SwitchboardSettingsRepository(store, backgroundScope)
+            repo.setBlockedPackages(emptySet())
+            repo.setTriggerSlots(emptyMap())
+            val stored = repo.settings.first { it.blockedPackages.isEmpty() && it.triggerSlots.isEmpty() }
+            assertEquals(emptySet<String>(), stored.blockedPackages)
+            assertEquals(emptyMap<String, String>(), stored.triggerSlots)
+
+            store.edit { prefs -> prefs[SwitchboardPreferenceKeys.triggerSlots] = "{}" }
+            val reread = repo.settings.first { it.triggerSlots.isEmpty() }
+            assertTrue(reread.triggerSlots.isEmpty())
+        }
+
+    private fun TestScope.repository(name: String): SwitchboardSettingsRepository {
+        val store =
+            PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { File(tempDir, "$name.preferences_pb") },
+            )
+        return SwitchboardSettingsRepository(store, backgroundScope)
+    }
+}
