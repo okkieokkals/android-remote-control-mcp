@@ -3,9 +3,6 @@ package com.danielealbano.androidremotecontrolmcp.ui.components
 import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
-import com.danielealbano.androidremotecontrolmcp.data.model.TunnelEndpoint
-import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
-import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -14,19 +11,14 @@ import org.junit.jupiter.api.Test
 
 @DisplayName("RegisterLinks")
 class RegisterLinksTest {
-    private val tunnelOn = ServerConfig(tunnelEnabled = true)
+    private val withOverride = ServerConfig(oauthEnabled = true, publicUrlOverride = "https://phone.example.org")
     private val running =
         ServerStatus.Running(
             port = 8080,
             bindingAddress = "127.0.0.1",
             oauthEnabled = true,
-            publicUrlOverride = "",
+            publicUrlOverride = "https://phone.example.org",
         )
-
-    private fun connected(vararg endpoints: TunnelEndpoint): TunnelStatus {
-        val provider = TunnelProviderType.ARC_TUNNEL
-        return TunnelStatus.Connected(endpoints.toList(), provider)
-    }
 
     @Test
     @DisplayName("Claude's link fills in the name and the URL, percent-encoded with %20 for spaces")
@@ -86,11 +78,9 @@ class RegisterLinksTest {
     }
 
     @Test
-    @DisplayName("the card hints only at a failed tunnel: a tap handles the other states")
+    @DisplayName("only the no-override card has a hint; a set override is handled by the buttons")
     fun hints() {
         assertEquals(listOf(R.string.register_card_no_tunnel), RegisterCardState.NoTunnel.hintsRes)
-        val failed = RegisterCardState.TunnelEnabled(TunnelUrl.Missing.TUNNEL_FAILED, false, false)
-        assertEquals(listOf(R.string.register_card_tunnel_failed), failed.hintsRes)
         val known = TunnelUrl.Known("https://a/mcp")
         val others =
             listOf(
@@ -131,98 +121,60 @@ class RegisterLinksTest {
     }
 
     @Test
-    @DisplayName("without a tunnel the card only asks for one")
-    fun noTunnel() {
-        val endpoint = TunnelEndpoint("https://abc.d.arc-tunnel.io", valid = true)
-        val state = RegisterLinks.cardState(ServerConfig(), connected(endpoint), running)
-        assertEquals(RegisterCardState.NoTunnel, state)
+    @DisplayName("without a public URL override the card only asks for one")
+    fun noOverride() {
+        assertEquals(RegisterCardState.NoTunnel, RegisterLinks.cardState(ServerConfig(), running))
     }
 
     @Test
-    @DisplayName("without a URL the card tells a stopped server, a tunnel coming up and a failed tunnel apart")
-    fun missingUrl() {
-        // A tunnel still shown connected after a stop never counts: the server's state decides first.
-        val leftBehind = connected(TunnelEndpoint("https://abc.d.arc-tunnel.io", valid = true))
-        listOf(ServerStatus.Stopped, ServerStatus.Stopping, ServerStatus.Error("x")).forEach {
-            assertEquals(TunnelUrl.Missing.SERVER_STOPPED, urlOf(TunnelStatus.Disconnected, it), it.toString())
-            assertEquals(TunnelUrl.Missing.SERVER_STOPPED, urlOf(leftBehind, it), it.toString())
-        }
-        assertEquals(TunnelUrl.Missing.WAITING, urlOf(leftBehind, ServerStatus.Starting))
-        listOf(TunnelStatus.Disconnected, TunnelStatus.Connecting).forEach {
-            assertEquals(TunnelUrl.Missing.WAITING, urlOf(it, ServerStatus.Starting), it.toString())
-            assertEquals(TunnelUrl.Missing.WAITING, urlOf(it, running), it.toString())
-        }
-        val noRoute = connected(TunnelEndpoint("https://wrong.example.com", valid = false))
-        listOf(TunnelStatus.Error("cloudflared binary not found"), connected(), noRoute).forEach {
-            assertEquals(TunnelUrl.Missing.TUNNEL_FAILED, urlOf(it, running), it.toString())
-        }
-        val state = RegisterLinks.cardState(tunnelOn, TunnelStatus.Connecting, running)
-        assertFalse((state as RegisterCardState.TunnelEnabled).canRegister)
-        assertEquals(null, state.mcpUrl)
-    }
-
-    @Test
-    @DisplayName("the MCP URL is the first valid endpoint, normalized, with /mcp")
-    fun firstValidEndpoint() {
-        val status =
-            connected(
-                TunnelEndpoint("https://wrong.example.com", valid = false),
-                TunnelEndpoint("https://MCP.Example.com/", valid = true),
-                TunnelEndpoint("https://other.example.com", valid = true),
-            )
-        val state = RegisterLinks.cardState(tunnelOn, status, running) as RegisterCardState.TunnelEnabled
-        assertEquals(TunnelUrl.Known("https://mcp.example.com/mcp"), state.url)
-        assertEquals("https://mcp.example.com/mcp", state.mcpUrl)
-        assertTrue(state.canRegister)
-    }
-
-    @Test
-    @DisplayName("a public URL override replaces the tunnel URL once the tunnel is connected")
-    fun overrideWins() {
-        val config = tunnelOn.copy(publicUrlOverride = " https://phone.example.org/ ")
+    @DisplayName("the MCP URL is the normalized public URL override, with /mcp")
+    fun overrideUrl() {
+        val config = ServerConfig(oauthEnabled = true, publicUrlOverride = " https://Phone.example.org/ ")
         val started = running.copy(publicUrlOverride = "https://phone.example.org")
-        val endpoint = TunnelEndpoint("https://abc.d.arc-tunnel.io", valid = true)
-        val live = RegisterLinks.cardState(config, connected(endpoint), started) as RegisterCardState.TunnelEnabled
-        assertEquals("https://phone.example.org/mcp", live.mcpUrl)
-        assertFalse(live.restartNeeded)
-        assertEquals(TunnelUrl.Missing.WAITING, urlOf(TunnelStatus.Connecting, started, config))
+        val state = RegisterLinks.cardState(config, started) as RegisterCardState.TunnelEnabled
+        assertEquals(TunnelUrl.Known("https://phone.example.org/mcp"), state.url)
+        assertEquals("https://phone.example.org/mcp", state.mcpUrl)
+        assertTrue(state.canRegister)
+        assertFalse(state.restartNeeded)
+    }
+
+    @Test
+    @DisplayName("a stopped or starting server has no URL to register yet")
+    fun missingUrl() {
+        listOf(ServerStatus.Stopped, ServerStatus.Stopping, ServerStatus.Error("x")).forEach {
+            val state = RegisterLinks.cardState(withOverride, it) as RegisterCardState.TunnelEnabled
+            assertEquals(TunnelUrl.Missing.SERVER_STOPPED, state.url, it.toString())
+            assertFalse(state.canRegister)
+        }
+        val starting = RegisterLinks.cardState(withOverride, ServerStatus.Starting) as RegisterCardState.TunnelEnabled
+        assertEquals(TunnelUrl.Missing.WAITING, starting.url)
+        assertFalse(starting.canRegister)
     }
 
     @Test
     @DisplayName("a running server started with another OAuth toggle or override needs a restart first")
     fun restartNeeded() {
-        val endpoint = connected(TunnelEndpoint("https://abc.d.arc-tunnel.io", valid = true))
-
         fun stateOf(
             config: ServerConfig,
             server: ServerStatus,
-        ) = RegisterLinks.cardState(config, endpoint, server) as RegisterCardState.TunnelEnabled
-        val oauthTurnedOn = stateOf(tunnelOn, running.copy(oauthEnabled = false))
+        ) = RegisterLinks.cardState(config, server) as RegisterCardState.TunnelEnabled
+        val oauthTurnedOn = stateOf(withOverride, running.copy(oauthEnabled = false))
         assertTrue(oauthTurnedOn.restartNeeded)
         assertFalse(oauthTurnedOn.canRegister)
-        assertTrue(stateOf(tunnelOn.copy(publicUrlOverride = "https://new.example.org"), running).restartNeeded)
-        assertTrue(stateOf(tunnelOn, running.copy(publicUrlOverride = "https://old.example.org")).restartNeeded)
-        // The same override written differently is no change; and only a running server can need a restart.
-        val same = tunnelOn.copy(publicUrlOverride = "HTTPS://Phone.example.org/")
-        assertFalse(stateOf(same, running.copy(publicUrlOverride = "https://phone.example.org")).restartNeeded)
-        assertFalse(stateOf(tunnelOn, ServerStatus.Starting).restartNeeded)
-        assertTrue(stateOf(tunnelOn, running).canRegister)
+        assertTrue(stateOf(withOverride.copy(publicUrlOverride = "https://new.example.org"), running).restartNeeded)
+        val same = ServerConfig(oauthEnabled = true, publicUrlOverride = "HTTPS://Phone.example.org/")
+        assertFalse(stateOf(same, running).restartNeeded)
+        assertFalse(stateOf(withOverride, ServerStatus.Starting).restartNeeded)
+        assertTrue(stateOf(withOverride, running).canRegister)
     }
 
     @Test
     @DisplayName("with OAuth off a known URL cannot be registered yet")
     fun oauthOff() {
-        val endpoint = TunnelEndpoint("https://abc.d.arc-tunnel.io", valid = true)
-        val config = tunnelOn.copy(oauthEnabled = false)
-        val state = RegisterLinks.cardState(config, connected(endpoint), running.copy(oauthEnabled = false))
-        val expected = RegisterCardState.TunnelEnabled(TunnelUrl.Known("https://abc.d.arc-tunnel.io/mcp"), false, false)
+        val config = withOverride.copy(oauthEnabled = false)
+        val state = RegisterLinks.cardState(config, running.copy(oauthEnabled = false))
+        val expected = RegisterCardState.TunnelEnabled(TunnelUrl.Known("https://phone.example.org/mcp"), false, false)
         assertEquals(expected, state)
         assertFalse((state as RegisterCardState.TunnelEnabled).canRegister)
     }
-
-    private fun urlOf(
-        tunnelStatus: TunnelStatus,
-        serverStatus: ServerStatus,
-        config: ServerConfig = tunnelOn,
-    ): TunnelUrl = (RegisterLinks.cardState(config, tunnelStatus, serverStatus) as RegisterCardState.TunnelEnabled).url
 }

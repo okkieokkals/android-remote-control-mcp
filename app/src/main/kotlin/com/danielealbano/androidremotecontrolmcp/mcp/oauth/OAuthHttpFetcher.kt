@@ -2,7 +2,7 @@ package com.danielealbano.androidremotecontrolmcp.mcp.oauth
 
 import android.util.Log
 import com.danielealbano.androidremotecontrolmcp.R
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelHttp
+
 import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import com.danielealbano.androidremotecontrolmcp.utils.textAsReceived
 import com.danielealbano.androidremotecontrolmcp.utils.uiText
@@ -103,7 +103,7 @@ class OkHttpOAuthHttpFetcher internal constructor(
                 .build()
         val startedNs = System.nanoTime()
         return try {
-            ArcTunnelHttp.await(client.newCall(request)) { readCapped(it, maxBytes) }
+            client.newCall(request).awaitCancellable { readCapped(it, maxBytes) }
         } catch (e: IOException) {
             Log.d(TAG, "Download from ${httpUrl.host} failed: ${e.javaClass.simpleName}")
             // Whatever failed once the call timeout had run out, the download timed out.

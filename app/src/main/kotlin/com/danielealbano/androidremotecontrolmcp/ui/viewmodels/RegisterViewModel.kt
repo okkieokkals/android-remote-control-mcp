@@ -8,7 +8,6 @@ import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsReposit
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.McpAccessibilityService
 import com.danielealbano.androidremotecontrolmcp.services.mcp.McpServerService
 import com.danielealbano.androidremotecontrolmcp.services.mcp.McpServerStarter
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.TunnelManager
 import com.danielealbano.androidremotecontrolmcp.ui.components.RegisterFailure
 import com.danielealbano.androidremotecontrolmcp.ui.components.RegisterFlow
 import com.danielealbano.androidremotecontrolmcp.ui.components.RegisterFlowState
@@ -43,14 +42,12 @@ class RegisterViewModel
     @Inject
     constructor(
         settingsRepository: SettingsRepository,
-        tunnelManager: TunnelManager,
         private val serverStarter: McpServerStarter,
         @param:ApplicationContext private val appContext: Context,
     ) : ViewModel() {
         private val snapshot: StateFlow<RegisterSnapshot?> =
             combine(
                 settingsRepository.serverConfig,
-                tunnelManager.tunnelStatus,
                 McpServerService.serverStatus,
                 ::RegisterSnapshot,
             ).stateIn(viewModelScope, SharingStarted.Eagerly, null)

@@ -32,12 +32,11 @@ import androidx.compose.ui.unit.dp
 import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
-import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * The home-screen "Register with" card for [serverConfig], [tunnelStatus] and [serverStatus], followed by its spacing,
+ * The home-screen "Register with" card for [serverConfig] and [serverStatus], followed by its spacing,
  * or nothing once [dismissed]; with the dialog of the [flow] a tap started ([onRegister], [onConfirm], [onClose]).
  * Once the flow is [RegisterFlowState.Ready], the service's page opens; the Claude button names the connector after
  * the device slug or the phone ([RegisterLinks.connectorName]).
@@ -45,7 +44,6 @@ import kotlinx.coroutines.withContext
 @Composable
 fun RegisterWithSection(
     serverConfig: ServerConfig,
-    tunnelStatus: TunnelStatus,
     serverStatus: ServerStatus,
     dismissed: Boolean,
     flow: RegisterFlowState?,
@@ -58,7 +56,7 @@ fun RegisterWithSection(
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     RegisterWithCard(
-        state = RegisterLinks.cardState(serverConfig, tunnelStatus, serverStatus),
+        state = RegisterLinks.cardState(serverConfig, serverStatus),
         onRegister = onRegister,
         onDismiss = onDismiss,
     )

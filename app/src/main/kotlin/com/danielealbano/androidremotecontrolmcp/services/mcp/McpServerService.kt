@@ -18,7 +18,6 @@ import com.danielealbano.androidremotecontrolmcp.data.model.OptionalToolPermissi
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
-import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.toSettingErrorText
 import com.danielealbano.androidremotecontrolmcp.data.repository.OAuthClientRepository
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
@@ -36,15 +35,10 @@ import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthApprovalCoordina
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthHttpFetcher
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthServerDeps
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.McpToolUtils
-import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyModeManager
-import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyModeStatus
-import com.danielealbano.androidremotecontrolmcp.privacy.PseudonymStore
-import com.danielealbano.androidremotecontrolmcp.privacy.ner.NerCache
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ScreenStateSnapshotCache
 import com.danielealbano.androidremotecontrolmcp.services.notifications.McpNotificationListenerService
 import com.danielealbano.androidremotecontrolmcp.services.sharing.EphemeralFileLinkService
 import com.danielealbano.androidremotecontrolmcp.services.shell.ShellLifecycle
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.TunnelManager
 import com.danielealbano.androidremotecontrolmcp.ui.MainActivity
 import com.danielealbano.androidremotecontrolmcp.utils.AppListPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CalendarPermissions
@@ -93,8 +87,6 @@ class McpServerService : Service() {
 
     @Inject lateinit var certificateManager: CertificateManager
 
-    @Inject lateinit var tunnelManager: TunnelManager
-
     @Inject lateinit var toolRegistration: McpToolRegistration
 
     @Inject lateinit var inFlightToolCalls: InFlightToolCalls
@@ -119,12 +111,6 @@ class McpServerService : Service() {
 
     @Inject lateinit var serverLogRepository: ServerLogRepository
 
-    @Inject lateinit var privacyModeManager: PrivacyModeManager
-
-    @Inject lateinit var pseudonymStore: PseudonymStore
-
-    @Inject lateinit var nerCache: NerCache
-
     @Inject lateinit var shellLifecycle: ShellLifecycle
 
     @Inject lateinit var idempotencyStore: IdempotencyStore
@@ -139,7 +125,6 @@ class McpServerService : Service() {
 
     @Volatile
     private var mcpServer: McpServer? = null
-    private var tunnelObserverJob: Job? = null
     private var approvalObserverJob: Job? = null
 
     /**
@@ -303,7 +288,6 @@ class McpServerService : Service() {
                         ),
                     serverLog = serverLogRepository,
                     inFlightToolCalls = inFlightToolCalls,
-                    localhostTunnelPort = listenerRules.tunnelListenerPort(config),
                 )
             mcpServer?.start()
 
@@ -311,57 +295,7 @@ class McpServerService : Service() {
             // one-time gzip-inflate + mmap cost. Best-effort; a failure just leaves it lazy.
             coroutineScope.launch { geoIpResolver.resolve("8.8.8.8") }
 
-            // Surface Privacy Mode readiness at start so the user learns of a failure now, not at the
-            // first data-returning tool call. Off the request path; the result updates the manager status.
-            if (config.privacyModeConfig.enabled) {
-                coroutineScope.launch {
-                    val message = privacyStatusLogMessage(privacyModeManager.selfCheck())
-                    serverLogRepository.log(ServerLogEntry.Type.PRIVACY, message)
-                }
-            }
-
             updateStatus(runningStatus(config))
-
-            // Start tunnel if remote access is enabled. Cloudflare/ngrok forward to http://localhost:<tunnel local
-            // port>, served by the main listener or by the server's own plain HTTP loopback listener; the free E2E
-            // tunnel has its own TLS listener.
-            try {
-                tunnelManager.start(config, requireNotNull(mcpServer))
-            } catch (e: Exception) {
-                currentCoroutineContext().ensureActive()
-                Log.w(TAG, "Failed to start tunnel (server continues without tunnel)", e)
-            }
-
-            // Observe tunnel status for logging
-            tunnelObserverJob =
-                coroutineScope.launch {
-                    tunnelManager.tunnelStatus.collect { status ->
-                        tunnelStatusLogMessage(status)?.let {
-                            serverLogRepository.log(ServerLogEntry.Type.TUNNEL, it)
-                        }
-                        when (status) {
-                            is TunnelStatus.Connected -> {
-                                Log.i(
-                                    TAG,
-                                    "Tunnel connected: ${status.endpoints.joinToString { it.url }} " +
-                                        "(provider: ${status.providerType})",
-                                )
-                            }
-
-                            is TunnelStatus.Error -> {
-                                Log.w(TAG, "Tunnel error: ${status.message}")
-                            }
-
-                            is TunnelStatus.Connecting -> {
-                                Log.i(TAG, "Tunnel connecting...")
-                            }
-
-                            is TunnelStatus.Disconnected -> {
-                                // No-op for initial state; logged at stop time
-                            }
-                        }
-                    }
-                }
 
             // Observe pending OAuth approvals and surface a single heads-up notification (the service
             // is already foregrounded by onStartCommand; this is a separate, collapsed notification).
@@ -391,19 +325,16 @@ class McpServerService : Service() {
     }
 
     /**
-     * Externally-reachable base URL for capability links: the tunnel URL when a tunnel is connected,
-     * otherwise the URL of the main listener's address when bound to a specific IP, or else the device LAN URL
-     * (`scheme://<device-ip>:<port>`).
+     * Externally-reachable base URL for capability links: the main listener's address when bound to a specific IP,
+     * otherwise the device LAN URL (`scheme://<device-ip>:<port>`).
      */
     private val currentBaseUrl: () -> String = {
-        val tunnel = tunnelManager.tunnelStatus.value
-        val tunnelUrl = (tunnel as? TunnelStatus.Connected)?.endpoints?.firstOrNull { it.valid }?.url
-        tunnelUrl ?: fallbackBaseUrl(activeConfig, NetworkUtils.getDeviceIpAddress(applicationContext))
+        fallbackBaseUrl(activeConfig, NetworkUtils.getDeviceIpAddress(applicationContext))
     }
 
     override fun onDestroy() {
-        // A start still in progress would bring the server, the tunnel and the Privacy Mode model up after this
-        // teardown: cancel it and wait for it (it stops at its next suspension point) before releasing anything.
+        // A start still in progress would bring the server up after this teardown: cancel it and wait for it
+        // (it stops at its next suspension point) before releasing anything.
         if (!startTracker.cancelAndAwait()) {
             Log.w(TAG, "Server start still running after ${START_JOIN_TIMEOUT_MS}ms; proceeding with shutdown")
         }
@@ -411,10 +342,6 @@ class McpServerService : Service() {
         // The indicator's window stays attached while the server runs (see ToolCallIndicatorWindow): turn it off.
         // The removal is posted to the main thread, so it runs after this teardown, once the server has stopped
         toolRegistration.releaseToolCallIndicator()
-        // Release the Privacy Mode model and clear session-scoped pseudonym/NER caches (never persisted).
-        privacyModeManager.shutdown()
-        pseudonymStore.clear()
-        nerCache.clear()
         Log.i(TAG, "McpServerService destroying")
         updateStatus(ServerStatus.Stopping)
 
@@ -425,10 +352,6 @@ class McpServerService : Service() {
             persistServerRunning(settingsRepository, false)
         }
 
-        // Cancel tunnel status observer before stopping the tunnel
-        tunnelObserverJob?.cancel()
-        tunnelObserverJob = null
-
         // Cancel the OAuth approval observer and clear any pending approval notification.
         approvalObserverJob?.cancel()
         approvalObserverJob = null
@@ -436,15 +359,7 @@ class McpServerService : Service() {
         shellLifecycle.onServerStopping()
         idempotencyStore.onServerStopping()
 
-        // Stop tunnel first (with ANR-safe timeout).
-        // Worst-case blocking time: START_JOIN_TIMEOUT_MS (5s) + the stop flag write (2s) + TUNNEL_STOP_TIMEOUT_MS
-        // (3s) + McpServer.stop: SDK close (SHUTDOWN_TIMEOUT_MS, 5s) + SHUTDOWN_GRACE_PERIOD_MS (1s) +
-        // SHUTDOWN_TIMEOUT_MS (5s) + the Cloudflare/ngrok loopback listener or the free E2E tunnel's listener stop
-        // (0.6s, never both) = ~22s total. This is well within the Android
-        // service onDestroy ANR threshold (~200s), so blocking the main thread here is acceptable.
-        stopTunnel()
-
-        // Stop the Ktor server gracefully
+        // Stop the Ktor server gracefully. Worst-case blocking time stays well under the onDestroy ANR threshold.
         @Suppress("TooGenericExceptionCaught")
         try {
             mcpServer?.stop(
@@ -469,22 +384,6 @@ class McpServerService : Service() {
         Log.i(TAG, "McpServerService destroyed")
 
         super.onDestroy()
-    }
-
-    /** Stops the tunnel within [TUNNEL_STOP_TIMEOUT_MS]; a failure is logged and the shutdown goes on. */
-    private fun stopTunnel() {
-        @Suppress("TooGenericExceptionCaught")
-        try {
-            runBlocking {
-                withTimeout(TUNNEL_STOP_TIMEOUT_MS) {
-                    tunnelManager.stop()
-                }
-            }
-        } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
-            Log.w(TAG, "Tunnel stop timed out after ${TUNNEL_STOP_TIMEOUT_MS}ms, proceeding with shutdown", e)
-        } catch (e: Exception) {
-            Log.e(TAG, "Error stopping tunnel", e)
-        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -519,7 +418,6 @@ class McpServerService : Service() {
         const val NOTIFICATION_ID = 1001
         const val SHUTDOWN_GRACE_PERIOD_MS = 1000L
         const val SHUTDOWN_TIMEOUT_MS = 5000L
-        const val TUNNEL_STOP_TIMEOUT_MS = 3_000L
         const val START_JOIN_TIMEOUT_MS = 5_000L
 
         /**
@@ -548,8 +446,8 @@ private fun buildHttpsMaterial(
     }
 
 /**
- * The base URL of capability links without a connected tunnel: the main listener's address when it binds to a
- * specific IP, otherwise the device's LAN address ([deviceIp]) or, without one, the binding address.
+ * The base URL of capability links: the main listener's address when it binds to a specific IP, otherwise the
+ * device's LAN address ([deviceIp]) or, without one, the binding address.
  */
 internal fun fallbackBaseUrl(
     config: ServerConfig?,
@@ -611,27 +509,9 @@ internal fun startFailureStatus(error: Exception): ServerStatus.Error =
     error.message?.let { ServerStatus.Error(it, error.toSettingErrorText()) }
         ?: ServerStatus.Error("Unknown error starting server", uiText(R.string.server_error_unknown_start))
 
-/** True while the server is starting or running (enrollment and rotation are refused then). */
+/** True while the server is starting or running. */
 internal fun isServerActive(status: ServerStatus): Boolean =
     when (status) {
         is ServerStatus.Starting, is ServerStatus.Running -> true
         else -> false
-    }
-
-/** Server-log message for a Privacy Mode self-check result at server start. */
-internal fun privacyStatusLogMessage(status: PrivacyModeStatus): UiText =
-    when (status) {
-        is PrivacyModeStatus.Ready -> uiText(R.string.log_privacy_ready_model)
-        is PrivacyModeStatus.ReadyDeterministicOnly -> uiText(R.string.log_privacy_ready_deterministic)
-        is PrivacyModeStatus.Unavailable -> uiText(R.string.log_privacy_unavailable, status.text)
-        is PrivacyModeStatus.Disabled -> uiText(R.string.log_privacy_disabled)
-    }
-
-/** Server-log message for a tunnel status transition; null when not logged by the observer. */
-internal fun tunnelStatusLogMessage(status: TunnelStatus): UiText? =
-    when (status) {
-        TunnelStatus.Connecting -> uiText(R.string.log_tunnel_connecting)
-        is TunnelStatus.Connected -> uiText(R.string.log_tunnel_connected, status.endpoints.joinToString { it.url })
-        is TunnelStatus.Error -> uiText(R.string.log_tunnel_error, status.message)
-        TunnelStatus.Disconnected -> null // Logged by TunnelManager.stop()
     }

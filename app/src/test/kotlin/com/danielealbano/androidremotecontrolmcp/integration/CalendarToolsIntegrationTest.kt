@@ -219,9 +219,9 @@ class CalendarToolsIntegrationTest {
                     PrivacyModeConfig(enabled = true),
                     PrivacyModeStatus.Unavailable("x"),
                 )
-                val refused = client.callTool(name = "android_create_calendar", arguments = create("p3", "[NAME_9]"))
-                assertEquals(true, refused.isError)
-                assertTrue(textOf(refused).contains("display_name: unknown placeholder"), textOf(refused))
+                val kept = client.callTool(name = "android_create_calendar", arguments = create("p3", "[NAME_9]"))
+                assertNotEquals(true, kept.isError, textOf(kept))
+                assertEquals("[NAME_9]", name.captured)
             }
         }
 
@@ -243,29 +243,14 @@ class CalendarToolsIntegrationTest {
                 McpIntegrationTestHelper.setPrivacy(deps, PrivacyModeConfig(enabled = true), PrivacyModeStatus.Ready)
                 val hidden = jsonOf(client.callTool(name = "android_get_calendar_event", arguments = get))
                 val description = hidden.getValue("description").jsonPrimitive.content
-                assertTrue(description.startsWith("Call me on PHONE#") && description.endsWith(" before"), description)
+                assertEquals("Call me on $PHONE before", description)
                 assertEquals("Standup", hidden.getValue("title").jsonPrimitive.content)
                 val guest = hidden.getValue("attendees").jsonArray[0].jsonObject
-                assertTrue(
-                    guest
-                        .getValue("name")
-                        .jsonPrimitive.content
-                        .startsWith("NAME#"),
-                    "$guest",
-                )
-                assertTrue(
-                    guest
-                        .getValue("email")
-                        .jsonPrimitive.content
-                        .startsWith("EMAIL#"),
-                    "$guest",
-                )
-                assertTrue(
-                    hidden
-                        .getValue("organizer")
-                        .jsonPrimitive.content
-                        .startsWith("EMAIL#"),
-                    "$hidden",
+                assertEquals("Ann Lee", guest.getValue("name").jsonPrimitive.content)
+                assertEquals(GUEST, guest.getValue("email").jsonPrimitive.content)
+                assertEquals(
+                    clear.getValue("organizer").jsonPrimitive.content,
+                    hidden.getValue("organizer").jsonPrimitive.content,
                 )
                 assertEquals("UTC", hidden.getValue("time_zone").jsonPrimitive.content)
             }

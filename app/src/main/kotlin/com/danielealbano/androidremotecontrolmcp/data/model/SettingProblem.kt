@@ -31,7 +31,6 @@ data class SettingProblem(
         BIND_ADDRESS_LINK_LOCAL,
         BIND_ADDRESS_ZONE_INDEX,
         BIND_ADDRESS_NOT_ON_DEVICE,
-        TUNNEL_PORT_NEEDS_OWN_LISTENER,
     }
 }
 

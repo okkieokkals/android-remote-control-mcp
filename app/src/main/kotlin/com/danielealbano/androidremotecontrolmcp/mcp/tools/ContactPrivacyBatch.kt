@@ -2,12 +2,8 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import android.provider.ContactsContract.DisplayNameSources
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactEntryKind
-import com.danielealbano.androidremotecontrolmcp.privacy.DetectionContext
 import com.danielealbano.androidremotecontrolmcp.privacy.PiiCategory
 import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyToolGate
-import com.danielealbano.androidremotecontrolmcp.privacy.detectors.DeterministicDetector
-import com.danielealbano.androidremotecontrolmcp.privacy.detectors.EmailDetector
-import com.danielealbano.androidremotecontrolmcp.privacy.detectors.PhoneDetector
 
 /**
  * How Privacy Mode treats a returned value: a structured field of [category], free text of [textField] (the detection
@@ -134,22 +130,5 @@ internal class ContactPrivacyBatch(
     private fun categoryOf(
         value: String,
         privacy: ContactValuePrivacy,
-    ): PiiCategory? =
-        when {
-            privacy.category != null -> privacy.category
-            !privacy.detected -> null
-            detectsAll(EMAIL_DETECTOR, value) -> PiiCategory.EMAILS
-            detectsAll(PHONE_DETECTOR, value) -> PiiCategory.PHONE_NUMBERS
-            else -> null
-        }
-
-    private fun detectsAll(
-        detector: DeterministicDetector,
-        value: String,
-    ): Boolean = detector.detect(value, DetectionContext.EMPTY).any { it.start == 0 && it.end == value.length }
-
-    private companion object {
-        val EMAIL_DETECTOR = EmailDetector()
-        val PHONE_DETECTOR = PhoneDetector()
-    }
+    ): PiiCategory? = privacy.category
 }

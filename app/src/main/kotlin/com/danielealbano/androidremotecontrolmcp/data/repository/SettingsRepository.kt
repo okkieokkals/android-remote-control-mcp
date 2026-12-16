@@ -4,16 +4,10 @@ import com.danielealbano.androidremotecontrolmcp.data.model.AvailableUpdate
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.BuiltinPermissions
 import com.danielealbano.androidremotecontrolmcp.data.model.CertificateSource
-import com.danielealbano.androidremotecontrolmcp.data.model.CloudflareTunnelMode
 import com.danielealbano.androidremotecontrolmcp.data.model.InvalidSettingException
-import com.danielealbano.androidremotecontrolmcp.data.model.PlaceholderFormat
-import com.danielealbano.androidremotecontrolmcp.data.model.PrivacyModeConfig
-import com.danielealbano.androidremotecontrolmcp.data.model.RedactionMode
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.StorageLocation
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
-import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
-import com.danielealbano.androidremotecontrolmcp.privacy.PiiCategory
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -26,7 +20,6 @@ import kotlinx.coroutines.flow.Flow
 @Suppress("TooManyFunctions")
 interface SettingsRepository :
     EventChannelSettings,
-    ArcTunnelSettings,
     DownloadSettings,
     ShellSettings,
     ContactsSettings,
@@ -59,13 +52,6 @@ interface SettingsRepository :
      * as typed: the listener checks validate it before the server starts.
      */
     suspend fun updateSpecificBindAddress(address: String)
-
-    /**
-     * Updates the loopback port Cloudflare and ngrok forward to.
-     *
-     * @param port The new port value. Must pass [validatePort] first.
-     */
-    suspend fun updateTunnelLocalPort(port: Int)
 
     /**
      * Updates the bearer token used for MCP request authentication.
@@ -117,10 +103,6 @@ interface SettingsRepository :
      *
      * Idempotent; MUST be invoked before the auth model is consumed by the server or the UI so a
      * previously-cleared-token user is not regressed into a token-required state.
-     *
-     * Also runs the one-time tunnel-provider migration (an install that ever wrote a tunnel setting without
-     * choosing a provider keeps Cloudflare), and sets the tunnel local port once: the server port for an existing
-     * install (unless its HTTPS kept its Cloudflare/ngrok tunnel off), otherwise a random port of 61000-65535.
      */
     suspend fun ensureAuthModelMigrated()
 
@@ -184,30 +166,6 @@ interface SettingsRepository :
      */
     fun validateCertificateHostname(hostname: String): Result<String>
 
-    /**
-     * Updates the tunnel enabled toggle. Turning a tunnel on (it was off) clears [registerCardDismissed], so the
-     * home-screen "Register with" card comes back.
-     */
-    suspend fun updateTunnelEnabled(enabled: Boolean)
-
-    /** Updates the tunnel provider type. */
-    suspend fun updateTunnelProvider(provider: TunnelProviderType)
-
-    /** Updates the ngrok authtoken. */
-    suspend fun updateNgrokAuthtoken(authtoken: String)
-
-    /** Updates the ngrok domain (optional, empty string means auto-assigned). */
-    suspend fun updateNgrokDomain(domain: String)
-
-    /** Updates the Cloudflare tunnel mode (Free quick tunnel vs token-based named tunnel). */
-    suspend fun updateCloudflareTunnelMode(mode: CloudflareTunnelMode)
-
-    /** Updates the Cloudflare tunnel token (required when using token mode). */
-    suspend fun updateCloudflareTunnelToken(token: String)
-
-    /** Updates the optional extra command-line arguments for Cloudflare tunnel. */
-    suspend fun updateCloudflareTunnelExtraArgs(extraArgs: String)
-
     /** Updates the file size limit for file operations (in MB). */
     suspend fun updateFileSizeLimit(limitMb: Int)
 
@@ -269,36 +227,6 @@ interface SettingsRepository :
         paramName: String,
         enabled: Boolean,
     )
-
-    /** Replaces the full Privacy Mode configuration. */
-    suspend fun updatePrivacyModeConfig(config: PrivacyModeConfig)
-
-    /** Enables or disables Privacy Mode. */
-    suspend fun updatePrivacyModeEnabled(enabled: Boolean)
-
-    /** Enables or disables a specific PII category within Privacy Mode. */
-    suspend fun updatePrivacyCategoryEnabled(
-        category: PiiCategory,
-        enabled: Boolean,
-    )
-
-    /** Sets the redaction mode (pseudonymize vs full redaction). */
-    suspend fun updatePrivacyRedactionMode(mode: RedactionMode)
-
-    /** Sets the pseudonym placeholder format (hashed vs numbered). */
-    suspend fun updatePrivacyPlaceholderFormat(format: PlaceholderFormat)
-
-    /** Persists the measured per-100-node inference overhead estimate, in seconds. */
-    suspend fun updatePrivacyBenchmarkEstimateSeconds(seconds: Double)
-
-    /** Emits the stored Privacy Mode benchmark estimate (seconds), or null if never measured. */
-    val privacyBenchmarkEstimateSeconds: Flow<Double?>
-
-    /** Persists whether the home-screen Privacy Mode callout card was dismissed. */
-    suspend fun updatePrivacyModeCardDismissed(dismissed: Boolean)
-
-    /** Emits whether the home-screen Privacy Mode callout card was dismissed (default false). */
-    val privacyModeCardDismissed: Flow<Boolean>
 
     /** Persists whether the home-screen "Register with" card was dismissed. */
     suspend fun updateRegisterCardDismissed(dismissed: Boolean)

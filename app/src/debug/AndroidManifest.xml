@@ -16,9 +16,6 @@
                 <action android:name="${applicationId}.E2E_CONFIGURE" />
                 <action android:name="${applicationId}.E2E_START_SERVER" />
                 <action android:name="${applicationId}.E2E_STOP_SERVER" />
-                <action android:name="${applicationId}.E2E_ARC_TUNNEL_ENROLL" />
-                <action android:name="${applicationId}.E2E_ARC_TUNNEL_QUERY" />
-                <action android:name="${applicationId}.E2E_ARC_TUNNEL_CHAIN_PROBE" />
             </intent-filter>
         </receiver>
 

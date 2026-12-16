@@ -99,7 +99,7 @@ class ContactReadToolsTest {
             // Each tool returns one value: an e-mail account name, two display names (structured), a group title (text)
             val reads =
                 listOf(
-                    Triple(ContactToolNames.LIST_ACCOUNTS, buildJsonObject { }, false),
+                    Triple(ContactToolNames.LIST_ACCOUNTS, buildJsonObject { }, true),
                     Triple(ContactToolNames.SEARCH, buildJsonObject { }, false),
                     Triple(ContactToolNames.GET, buildJsonObject { put("contact_id", 7) }, false),
                     Triple(ContactToolNames.LIST_GROUPS, buildJsonObject { }, true),

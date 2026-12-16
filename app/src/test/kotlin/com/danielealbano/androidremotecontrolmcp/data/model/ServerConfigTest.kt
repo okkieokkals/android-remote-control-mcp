@@ -68,40 +68,6 @@ class ServerConfigTest {
         }
 
         @Test
-        fun `default tunnelEnabled is false`() {
-            val config = ServerConfig()
-            assertFalse(config.tunnelEnabled)
-        }
-
-        @Test
-        fun `default tunnelProvider is ARC_TUNNEL`() {
-            val config = ServerConfig()
-            assertEquals(TunnelProviderType.ARC_TUNNEL, config.tunnelProvider)
-        }
-
-        @Test
-        fun `default arc tunnel settings`() {
-            val config = ServerConfig()
-            assertEquals("arc-tunnel.io", config.arcTunnelBaseAddress)
-            assertTrue(config.arcTunnelCtCheckEnabled)
-            assertTrue(config.arcTunnelStatusCheckEnabled)
-            assertEquals("", config.arcTunnelEdgeOverride)
-            assertEquals("", config.arcTunnelTrustedCaPem)
-        }
-
-        @Test
-        fun `default ngrokAuthtoken is empty`() {
-            val config = ServerConfig()
-            assertEquals("", config.ngrokAuthtoken)
-        }
-
-        @Test
-        fun `default ngrokDomain is empty`() {
-            val config = ServerConfig()
-            assertEquals("", config.ngrokDomain)
-        }
-
-        @Test
         fun `default deviceSlug is empty`() {
             val config = ServerConfig()
             assertEquals("", config.deviceSlug)

@@ -35,5 +35,4 @@ internal val SETTING_PROBLEM_TEXT: Map<SettingProblem.Reason, Int> =
         SettingProblem.Reason.BIND_ADDRESS_LINK_LOCAL to R.string.bind_address_error_link_local,
         SettingProblem.Reason.BIND_ADDRESS_ZONE_INDEX to R.string.bind_address_error_zone_index,
         SettingProblem.Reason.BIND_ADDRESS_NOT_ON_DEVICE to R.string.bind_address_error_not_on_device,
-        SettingProblem.Reason.TUNNEL_PORT_NEEDS_OWN_LISTENER to R.string.tunnel_port_error_needs_own_listener,
     )

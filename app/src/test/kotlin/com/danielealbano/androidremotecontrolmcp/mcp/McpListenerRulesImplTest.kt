@@ -3,7 +3,6 @@ package com.danielealbano.androidremotecontrolmcp.mcp
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
-import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.data.model.toUiText
 import com.danielealbano.androidremotecontrolmcp.testutil.EnglishStrings
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -30,21 +29,6 @@ class McpListenerRulesImplTest {
     private val rules = McpListenerRulesImpl({ literals[it] }, { deviceAddresses })
 
     private fun specific(ip: String) = ServerConfig(bindingAddress = BindingAddress.SPECIFIC, specificBindAddress = ip)
-
-    private fun tunnel(
-        binding: BindingAddress = BindingAddress.LOCALHOST,
-        specificAddress: String = "",
-        https: Boolean = false,
-        tunnelPort: Int = ServerConfig.DEFAULT_PORT,
-        provider: TunnelProviderType = TunnelProviderType.CLOUDFLARE,
-    ) = ServerConfig(
-        bindingAddress = binding,
-        specificBindAddress = specificAddress,
-        httpsEnabled = https,
-        tunnelEnabled = true,
-        tunnelProvider = provider,
-        tunnelLocalPort = tunnelPort,
-    )
 
     @Nested
     @DisplayName("Specific IP")
@@ -142,87 +126,6 @@ class McpListenerRulesImplTest {
                 assertEquals(problem?.message, EnglishStrings.format(problem!!.toUiText()), input.first)
             }
         }
-    }
-
-    @Nested
-    @DisplayName("Cloudflare and ngrok listener")
-    inner class TunnelListener {
-        @Test
-        fun `no tunnel, or the free E2E tunnel, needs no listener and checks no port`() {
-            assertNull(rules.tunnelListenerPort(ServerConfig(httpsEnabled = true)))
-            val arc = tunnel(https = true, provider = TunnelProviderType.ARC_TUNNEL)
-            assertNull(rules.tunnelListenerPort(arc))
-            assertNull(rules.check(arc).startProblem)
-        }
-
-        @Test
-        fun `plain HTTP main on the tunnel port of 127_0_0_1 serves the tunnel itself`() {
-            for (provider in listOf(TunnelProviderType.CLOUDFLARE, TunnelProviderType.NGROK)) {
-                assertNull(rules.tunnelListenerPort(tunnel(BindingAddress.LOCALHOST, provider = provider)))
-                assertNull(rules.tunnelListenerPort(tunnel(BindingAddress.NETWORK, provider = provider)))
-            }
-        }
-
-        @Test
-        fun `the Specific IP 127_0_0_1 behaves as Localhost`() {
-            assertNull(rules.tunnelListenerPort(tunnel(BindingAddress.SPECIFIC, "127.0.0.1")))
-            assertNotNull(rules.check(tunnel(BindingAddress.SPECIFIC, "127.0.0.1", https = true)).tunnelPortError)
-        }
-
-        @Test
-        fun `another tunnel port gets a listener of its own`() {
-            assertEquals(49200, rules.tunnelListenerPort(tunnel(tunnelPort = 49200)))
-            assertEquals(49200, rules.tunnelListenerPort(tunnel(https = true, tunnelPort = 49200)))
-            assertNull(rules.check(tunnel(https = true, tunnelPort = 49200)).startProblem)
-        }
-
-        @Test
-        fun `a main listener on another address leaves 127_0_0_1 free for the tunnel, even on the same port`() {
-            val config = tunnel(BindingAddress.SPECIFIC, "192.168.1.20", https = true)
-
-            assertEquals(ServerConfig.DEFAULT_PORT, rules.tunnelListenerPort(config))
-            assertNull(rules.check(config).startProblem)
-        }
-
-        @Test
-        fun `HTTPS main holding 127_0_0_1 on the tunnel port is refused on the tunnel port`() {
-            for (binding in listOf(BindingAddress.LOCALHOST, BindingAddress.NETWORK)) {
-                val check = rules.check(tunnel(binding, https = true))
-
-                assertNull(check.specificAddressError)
-                assertEquals(
-                    "With HTTPS on, the tunnel needs a plain HTTP listener of its own: " +
-                        "choose a tunnel port other than the server port (8080)",
-                    check.tunnelPortError?.message,
-                )
-                assertEquals(check.tunnelPortError, check.startProblem)
-            }
-        }
-
-        @Test
-        fun `the tunnel port problem names the server port its translated text shows`() {
-            val problem = rules.check(tunnel(BindingAddress.LOCALHOST, https = true)).tunnelPortError
-
-            assertEquals(SettingProblem.Reason.TUNNEL_PORT_NEEDS_OWN_LISTENER, problem?.reason)
-            assertEquals(listOf(8080), problem?.args)
-            assertEquals(problem?.message, EnglishStrings.format(problem!!.toUiText()))
-        }
-
-        @Test
-        fun `a disabled tunnel never blocks the start`() {
-            assertNull(rules.check(tunnel(https = true).copy(tunnelEnabled = false)).startProblem)
-        }
-    }
-
-    @Test
-    fun `the Specific IP problem comes first`() {
-        // A device without 127.0.0.1 refuses it, while HTTPS on its port also leaves the tunnel no listener
-        val noLoopback = McpListenerRulesImpl({ literals[it] }, { emptyList() })
-
-        val check = noLoopback.check(tunnel(BindingAddress.SPECIFIC, "127.0.0.1", https = true))
-
-        assertNotNull(check.tunnelPortError)
-        assertEquals("127.0.0.1 is not an address of this device", check.startProblem?.message)
     }
 
     private fun bytes(vararg values: Int) = ByteArray(values.size) { values[it].toByte() }

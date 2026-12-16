@@ -62,7 +62,6 @@ class SettingsRepositoryLoggingTest {
                 dataStore,
                 changeLogger,
                 EventChannelSettingsImpl(dataStore, changeLogger),
-                ArcTunnelSettingsImpl(dataStore, changeLogger),
                 DownloadSettingsImpl(dataStore, changeLogger),
                 ShellSettingsImpl(dataStore, changeLogger, mockk(relaxed = true)),
                 ContactsSettingsImpl(dataStore),
@@ -93,30 +92,6 @@ class SettingsRepositoryLoggingTest {
             val message = settingsMessages().single()
             assertEquals("Bearer token changed", message)
             assertFalse(message.contains("super-secret"))
-        }
-
-    @Test
-    fun `secret settings log their change with none of their values, not even as unused format arguments`() =
-        testScope.runTest {
-            repository.updateBearerTokenEnabled(true)
-            repository.updateBearerToken("secret-bearer")
-            repository.updateNgrokAuthtoken("secret-ngrok")
-            repository.updateCloudflareTunnelToken("secret-cloudflare")
-            repository.updateEventChannelAuthToken("secret-channel")
-            advanceUntilIdle()
-
-            assertEquals(
-                setOf(
-                    "Bearer token changed",
-                    "ngrok authtoken changed",
-                    "Cloudflare tunnel token changed",
-                    "Event channel auth token changed",
-                ),
-                settingsMessages().toSet(),
-            )
-            val texts = serverLog.textsOfType(ServerLogEntry.Type.SETTINGS)
-            assertEquals(4, texts.size)
-            texts.forEach { assertEquals(emptyList<Any>(), it?.args, it.toString()) }
         }
 
     @Test

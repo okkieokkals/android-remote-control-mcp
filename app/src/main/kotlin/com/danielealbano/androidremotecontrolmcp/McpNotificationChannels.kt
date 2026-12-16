@@ -34,22 +34,10 @@ object McpNotificationChannels {
                 NotificationManager.IMPORTANCE_HIGH,
             ),
             Category(
-                McpApplication.ARC_TUNNEL_STATUS_CHANNEL_ID,
-                R.string.notification_channel_arc_tunnel_status_name,
-                R.string.notification_channel_arc_tunnel_status_description,
-                NotificationManager.IMPORTANCE_DEFAULT,
-            ),
-            Category(
                 McpApplication.UPDATE_CHANNEL_ID,
                 R.string.notification_channel_update_name,
                 R.string.notification_channel_update_description,
                 NotificationManager.IMPORTANCE_DEFAULT,
-            ),
-            Category(
-                McpApplication.ARC_TUNNEL_ALERT_CHANNEL_ID,
-                R.string.notification_channel_arc_tunnel_alert_name,
-                R.string.notification_channel_arc_tunnel_alert_description,
-                NotificationManager.IMPORTANCE_HIGH,
             ),
             Category(
                 McpApplication.ELEVATION_APPROVAL_CHANNEL_ID,

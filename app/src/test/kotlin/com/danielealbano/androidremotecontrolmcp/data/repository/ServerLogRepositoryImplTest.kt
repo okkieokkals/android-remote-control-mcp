@@ -96,10 +96,10 @@ class ServerLogRepositoryImplTest {
                     { throw MissingFormatArgumentException("%2\$s") },
                     EnglishStrings::format,
                 )
-            repo.log(ServerLogEntry.Type.SERVER, R.string.log_tunnel_connected, "https://a.example.com")
+            repo.log(ServerLogEntry.Type.SERVER, R.string.log_server_error, "https://a.example.com")
             advanceUntilIdle()
 
-            assertEquals("Tunnel connected: https://a.example.com", repo.readEntry(repo.readIndex().single()).message)
+            assertEquals("Server error: https://a.example.com", repo.readEntry(repo.readIndex().single()).message)
         }
 
     @Test

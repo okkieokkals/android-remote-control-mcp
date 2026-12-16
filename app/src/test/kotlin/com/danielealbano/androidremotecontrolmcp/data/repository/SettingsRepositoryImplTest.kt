@@ -12,7 +12,6 @@ import app.cash.turbine.test
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.BuiltinPermissions
 import com.danielealbano.androidremotecontrolmcp.data.model.CertificateSource
-import com.danielealbano.androidremotecontrolmcp.data.model.CloudflareTunnelMode
 import com.danielealbano.androidremotecontrolmcp.data.model.InvalidSettingException
 import com.danielealbano.androidremotecontrolmcp.data.model.PlaceholderFormat
 import com.danielealbano.androidremotecontrolmcp.data.model.PrivacyModeConfig
@@ -22,7 +21,6 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
-import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.data.model.toUiText
 import com.danielealbano.androidremotecontrolmcp.privacy.PiiCategory
 import com.danielealbano.androidremotecontrolmcp.testutil.EnglishStrings
@@ -93,7 +91,6 @@ class SettingsRepositoryImplTest {
                 dataStore,
                 changeLogger,
                 EventChannelSettingsImpl(dataStore, changeLogger),
-                ArcTunnelSettingsImpl(dataStore, changeLogger),
                 DownloadSettingsImpl(dataStore, changeLogger),
                 ShellSettingsImpl(dataStore, changeLogger, mockk(relaxed = true)),
                 ContactsSettingsImpl(dataStore),
@@ -109,26 +106,6 @@ class SettingsRepositoryImplTest {
     @Nested
     @DisplayName("getServerConfig")
     inner class GetServerConfig {
-        @Test
-        fun `returns default values when no settings stored`() =
-            testScope.runTest {
-                val config = repository.getServerConfig()
-
-                assertEquals(ServerConfig.DEFAULT_PORT, config.port)
-                assertEquals(BindingAddress.LOCALHOST, config.bindingAddress)
-                assertFalse(config.autoStartOnBoot)
-                assertFalse(config.hideFromRecents)
-                assertTrue(config.toolCallIndicatorEnabled)
-                assertFalse(config.httpsEnabled)
-                assertEquals(CertificateSource.AUTO_GENERATED, config.certificateSource)
-                assertEquals(ServerConfig.DEFAULT_CERTIFICATE_HOSTNAME, config.certificateHostname)
-                assertFalse(config.tunnelEnabled)
-                assertEquals(TunnelProviderType.ARC_TUNNEL, config.tunnelProvider)
-                assertEquals("", config.ngrokAuthtoken)
-                assertEquals("", config.ngrokDomain)
-                assertEquals("", config.deviceSlug)
-                assertTrue(config.arcTunnelStatusCheckEnabled)
-            }
 
         @Test
         fun `getServerConfig generates token on first call when none stored`() =
@@ -261,161 +238,6 @@ class SettingsRepositoryImplTest {
     @DisplayName("tunnel local port")
     inner class TunnelLocalPort {
         private val tunnelLocalPortKey = intPreferencesKey("tunnel_local_port")
-
-        @Test
-        fun `a fresh install gets a random port of the dynamic range, chosen once`() =
-            testScope.runTest {
-                val port = repository.getServerConfig().tunnelLocalPort
-
-                assertTrue(
-                    port in ServerConfig.TUNNEL_LOCAL_PORT_RANDOM_MIN..ServerConfig.TUNNEL_LOCAL_PORT_RANDOM_MAX,
-                    "port $port",
-                )
-                repository.ensureAuthModelMigrated()
-                assertEquals(port, repository.getServerConfig().tunnelLocalPort)
-                assertEquals(port, dataStore.data.first()[tunnelLocalPortKey])
-            }
-
-        @Test
-        fun `an existing install keeps forwarding to the server port`() =
-            testScope.runTest {
-                dataStore.edit { it[booleanPreferencesKey("bearer_token_initialized")] = true }
-
-                assertEquals(ServerConfig.DEFAULT_PORT, repository.getServerConfig().tunnelLocalPort)
-            }
-
-        @Test
-        fun `an existing install with its own server port forwards to it`() =
-            testScope.runTest {
-                dataStore.edit { it[intPreferencesKey("port")] = 9090 }
-
-                assertEquals(9090, repository.getServerConfig().tunnelLocalPort)
-            }
-
-        @Test
-        fun `an install with tunnel settings counts as existing`() =
-            testScope.runTest {
-                dataStore.edit { it[stringPreferencesKey("cloudflare_tunnel_token")] = "token" }
-
-                assertEquals(ServerConfig.DEFAULT_PORT, repository.getServerConfig().tunnelLocalPort)
-            }
-
-        @Test
-        fun `an existing install whose HTTPS kept its Cloudflare or ngrok tunnel off gets a random port`() =
-            testScope.runTest {
-                val cases =
-                    listOf(
-                        TunnelProviderType.CLOUDFLARE to null,
-                        TunnelProviderType.NGROK to BindingAddress.NETWORK,
-                    )
-                for ((provider, binding) in cases) {
-                    dataStore.edit {
-                        it.clear()
-                        it[booleanPreferencesKey("bearer_token_initialized")] = true
-                        it[booleanPreferencesKey("https_enabled")] = true
-                        it[booleanPreferencesKey("tunnel_enabled")] = true
-                        it[stringPreferencesKey("tunnel_provider")] = provider.name
-                        binding?.let { address -> it[stringPreferencesKey("binding_address")] = address.name }
-                    }
-
-                    val port = repository.getServerConfig().tunnelLocalPort
-
-                    assertTrue(
-                        port in ServerConfig.TUNNEL_LOCAL_PORT_RANDOM_MIN..ServerConfig.TUNNEL_LOCAL_PORT_RANDOM_MAX,
-                        "$provider: port $port",
-                    )
-                }
-            }
-
-        @Test
-        fun `an existing install keeps the server port when HTTPS did not keep a Cloudflare or ngrok tunnel off`() =
-            testScope.runTest {
-                val cases =
-                    listOf(
-                        // HTTPS off, tunnel disabled, the free E2E tunnel: the tunnel ran, or none runs on the port
-                        mapOf("https_enabled" to false, "tunnel_enabled" to true) to TunnelProviderType.CLOUDFLARE,
-                        mapOf("https_enabled" to true, "tunnel_enabled" to false) to TunnelProviderType.NGROK,
-                        mapOf("https_enabled" to true, "tunnel_enabled" to true) to TunnelProviderType.ARC_TUNNEL,
-                    )
-                for ((flags, provider) in cases) {
-                    dataStore.edit {
-                        it.clear()
-                        it[booleanPreferencesKey("bearer_token_initialized")] = true
-                        flags.forEach { (key, value) -> it[booleanPreferencesKey(key)] = value }
-                        it[stringPreferencesKey("tunnel_provider")] = provider.name
-                    }
-
-                    val port = repository.getServerConfig().tunnelLocalPort
-
-                    assertEquals(ServerConfig.DEFAULT_PORT, port, "$flags $provider")
-                }
-            }
-
-        @Test
-        fun `an install from before the provider choice counts with its migrated provider, Cloudflare`() =
-            testScope.runTest {
-                // No tunnel_provider saved yet: it becomes Cloudflare, before the tunnel port is chosen
-                dataStore.edit {
-                    it[booleanPreferencesKey("bearer_token_initialized")] = true
-                    it[booleanPreferencesKey("https_enabled")] = true
-                    it[booleanPreferencesKey("tunnel_enabled")] = true
-                }
-
-                val config = repository.getServerConfig()
-
-                assertEquals(TunnelProviderType.CLOUDFLARE, config.tunnelProvider)
-                assertTrue(
-                    config.tunnelLocalPort in
-                        ServerConfig.TUNNEL_LOCAL_PORT_RANDOM_MIN..ServerConfig.TUNNEL_LOCAL_PORT_RANDOM_MAX,
-                    "port ${config.tunnelLocalPort}",
-                )
-            }
-
-        @Test
-        fun `a specific IP binding never counts as one HTTPS kept a tunnel off on`() =
-            testScope.runTest {
-                dataStore.edit {
-                    it[booleanPreferencesKey("bearer_token_initialized")] = true
-                    it[booleanPreferencesKey("https_enabled")] = true
-                    it[booleanPreferencesKey("tunnel_enabled")] = true
-                    it[stringPreferencesKey("tunnel_provider")] = TunnelProviderType.CLOUDFLARE.name
-                    it[stringPreferencesKey("binding_address")] = BindingAddress.SPECIFIC.name
-                }
-
-                assertEquals(ServerConfig.DEFAULT_PORT, repository.getServerConfig().tunnelLocalPort)
-            }
-
-        @Test
-        fun `an install with a saved tunnel provider counts as existing`() =
-            testScope.runTest {
-                dataStore.edit { it[stringPreferencesKey("tunnel_provider")] = TunnelProviderType.NGROK.name }
-
-                assertEquals(ServerConfig.DEFAULT_PORT, repository.getServerConfig().tunnelLocalPort)
-            }
-
-        @Test
-        fun `a saved tunnel local port is kept`() =
-            testScope.runTest {
-                dataStore.edit { it[tunnelLocalPortKey] = 50000 }
-
-                assertEquals(50000, repository.getServerConfig().tunnelLocalPort)
-            }
-
-        @Test
-        fun `updates the tunnel local port`() =
-            testScope.runTest {
-                repository.updateTunnelLocalPort(49200)
-
-                assertEquals(49200, repository.getServerConfig().tunnelLocalPort)
-            }
-
-        @Test
-        fun `until it is chosen the flow shows the server port`() =
-            testScope.runTest {
-                dataStore.edit { it[intPreferencesKey("port")] = 9090 }
-
-                assertEquals(9090, repository.serverConfig.first().tunnelLocalPort)
-            }
     }
 
     @Nested
@@ -877,46 +699,6 @@ class SettingsRepositoryImplTest {
     @Nested
     @DisplayName("updateTunnelEnabled")
     inner class UpdateTunnelEnabled {
-        @Test
-        fun `enables tunnel`() =
-            testScope.runTest {
-                repository.updateTunnelEnabled(true)
-                val config = repository.getServerConfig()
-
-                assertTrue(config.tunnelEnabled)
-            }
-
-        @Test
-        fun `disables tunnel`() =
-            testScope.runTest {
-                repository.updateTunnelEnabled(true)
-                repository.updateTunnelEnabled(false)
-                val config = repository.getServerConfig()
-
-                assertFalse(config.tunnelEnabled)
-            }
-
-        @Test
-        fun `turning a tunnel on brings back a dismissed Register with card`() =
-            testScope.runTest {
-                repository.updateRegisterCardDismissed(true)
-
-                repository.updateTunnelEnabled(true)
-
-                assertFalse(repository.registerCardDismissed.first())
-            }
-
-        @Test
-        fun `a tunnel already on, or turned off, leaves the Register with card dismissed`() =
-            testScope.runTest {
-                repository.updateTunnelEnabled(true)
-                repository.updateRegisterCardDismissed(true)
-
-                repository.updateTunnelEnabled(true)
-                assertTrue(repository.registerCardDismissed.first())
-                repository.updateTunnelEnabled(false)
-                assertTrue(repository.registerCardDismissed.first())
-            }
     }
 
     @Nested
@@ -934,214 +716,36 @@ class SettingsRepositoryImplTest {
     @Nested
     @DisplayName("tunnel-provider migration")
     inner class TunnelProviderMigration {
-        @Test
-        fun `migration keeps Cloudflare for an install that touched tunnel settings`() =
-            testScope.runTest {
-                dataStore.edit { it[booleanPreferencesKey("tunnel_enabled")] = true }
-
-                repository.ensureAuthModelMigrated()
-
-                assertEquals(TunnelProviderType.CLOUDFLARE, repository.serverConfig.first().tunnelProvider)
-            }
-
-        @Test
-        fun `migration keeps an explicitly stored provider`() =
-            testScope.runTest {
-                dataStore.edit {
-                    it[stringPreferencesKey("tunnel_provider")] = TunnelProviderType.NGROK.name
-                    it[booleanPreferencesKey("tunnel_enabled")] = true
-                }
-
-                repository.ensureAuthModelMigrated()
-
-                assertEquals(TunnelProviderType.NGROK, repository.serverConfig.first().tunnelProvider)
-            }
-
-        @Test
-        fun `migration leaves a fresh install on the new default`() =
-            testScope.runTest {
-                repository.ensureAuthModelMigrated()
-
-                assertEquals(TunnelProviderType.ARC_TUNNEL, repository.serverConfig.first().tunnelProvider)
-                assertEquals(null, dataStore.data.first()[stringPreferencesKey("tunnel_provider")])
-            }
-
-        @Test
-        fun `migration runs once`() =
-            testScope.runTest {
-                dataStore.edit {
-                    it[booleanPreferencesKey("tunnel_provider_migrated")] = true
-                    it[booleanPreferencesKey("tunnel_enabled")] = true
-                }
-
-                repository.ensureAuthModelMigrated()
-                repository.ensureAuthModelMigrated()
-
-                assertEquals(TunnelProviderType.ARC_TUNNEL, repository.serverConfig.first().tunnelProvider)
-            }
-
-        @Test
-        fun `serverConfig maps the arc tunnel keys`() =
-            testScope.runTest {
-                dataStore.edit {
-                    it[stringPreferencesKey("arc_tunnel_base_address")] = "tunnel.example.org"
-                    it[booleanPreferencesKey("arc_tunnel_ct_check_enabled")] = false
-                    it[booleanPreferencesKey("arc_tunnel_status_check_enabled")] = false
-                    it[stringPreferencesKey("arc_tunnel_edge_override")] = "10.0.0.1:18443"
-                    it[stringPreferencesKey("arc_tunnel_trusted_ca_pem")] = "pem"
-                }
-
-                val config = repository.serverConfig.first()
-
-                assertEquals("tunnel.example.org", config.arcTunnelBaseAddress)
-                assertFalse(config.arcTunnelCtCheckEnabled)
-                assertFalse(config.arcTunnelStatusCheckEnabled)
-                assertEquals("10.0.0.1:18443", config.arcTunnelEdgeOverride)
-                assertEquals("pem", config.arcTunnelTrustedCaPem)
-            }
     }
 
     @Nested
     @DisplayName("updateTunnelProvider")
     inner class UpdateTunnelProvider {
-        @Test
-        fun `updates tunnel provider to NGROK`() =
-            testScope.runTest {
-                repository.updateTunnelProvider(TunnelProviderType.NGROK)
-                val config = repository.getServerConfig()
-
-                assertEquals(TunnelProviderType.NGROK, config.tunnelProvider)
-            }
-
-        @Test
-        fun `updates tunnel provider to CLOUDFLARE`() =
-            testScope.runTest {
-                repository.updateTunnelProvider(TunnelProviderType.NGROK)
-                repository.updateTunnelProvider(TunnelProviderType.CLOUDFLARE)
-                val config = repository.getServerConfig()
-
-                assertEquals(TunnelProviderType.CLOUDFLARE, config.tunnelProvider)
-            }
     }
 
     @Nested
     @DisplayName("updateNgrokAuthtoken")
     inner class UpdateNgrokAuthtoken {
-        @Test
-        fun `updates ngrok authtoken`() =
-            testScope.runTest {
-                repository.updateNgrokAuthtoken("test-authtoken-abc123")
-                val config = repository.getServerConfig()
-
-                assertEquals("test-authtoken-abc123", config.ngrokAuthtoken)
-            }
-
-        @Test
-        fun `reads persisted ngrok authtoken`() =
-            testScope.runTest {
-                repository.updateNgrokAuthtoken("persisted-token")
-                val config1 = repository.getServerConfig()
-                val config2 = repository.getServerConfig()
-
-                assertEquals(config1.ngrokAuthtoken, config2.ngrokAuthtoken)
-            }
     }
 
     @Nested
     @DisplayName("updateNgrokDomain")
     inner class UpdateNgrokDomain {
-        @Test
-        fun `updates ngrok domain`() =
-            testScope.runTest {
-                repository.updateNgrokDomain("my-app.ngrok-free.app")
-                val config = repository.getServerConfig()
-
-                assertEquals("my-app.ngrok-free.app", config.ngrokDomain)
-            }
-
-        @Test
-        fun `reads persisted ngrok domain`() =
-            testScope.runTest {
-                repository.updateNgrokDomain("test-domain.ngrok.io")
-                val config1 = repository.getServerConfig()
-                val config2 = repository.getServerConfig()
-
-                assertEquals(config1.ngrokDomain, config2.ngrokDomain)
-            }
     }
 
     @Nested
     @DisplayName("updateCloudflareTunnelMode")
     inner class UpdateCloudflareTunnelMode {
-        @Test
-        fun `defaults to FREE when unset`() =
-            testScope.runTest {
-                val config = repository.getServerConfig()
-
-                assertEquals(CloudflareTunnelMode.FREE, config.cloudflareTunnelMode)
-            }
-
-        @Test
-        fun `persists TOKEN mode`() =
-            testScope.runTest {
-                repository.updateCloudflareTunnelMode(CloudflareTunnelMode.TOKEN)
-                val config = repository.getServerConfig()
-
-                assertEquals(CloudflareTunnelMode.TOKEN, config.cloudflareTunnelMode)
-            }
-
-        @Test
-        fun `unknown stored mode falls back to FREE`() =
-            testScope.runTest {
-                dataStore.edit { prefs ->
-                    prefs[stringPreferencesKey("cloudflare_tunnel_mode")] = "NOT_A_MODE"
-                }
-                val config = repository.getServerConfig()
-
-                assertEquals(CloudflareTunnelMode.FREE, config.cloudflareTunnelMode)
-            }
     }
 
     @Nested
     @DisplayName("updateCloudflareTunnelToken")
     inner class UpdateCloudflareTunnelToken {
-        @Test
-        fun `defaults to empty when unset`() =
-            testScope.runTest {
-                val config = repository.getServerConfig()
-
-                assertEquals("", config.cloudflareTunnelToken)
-            }
-
-        @Test
-        fun `persists token`() =
-            testScope.runTest {
-                repository.updateCloudflareTunnelToken("cf-token-xyz789")
-                val config = repository.getServerConfig()
-
-                assertEquals("cf-token-xyz789", config.cloudflareTunnelToken)
-            }
     }
 
     @Nested
     @DisplayName("updateCloudflareTunnelExtraArgs")
     inner class UpdateCloudflareTunnelExtraArgs {
-        @Test
-        fun `defaults to empty when unset`() =
-            testScope.runTest {
-                val config = repository.getServerConfig()
-
-                assertEquals("", config.cloudflareTunnelExtraArgs)
-            }
-
-        @Test
-        fun `persists extra args`() =
-            testScope.runTest {
-                repository.updateCloudflareTunnelExtraArgs("--edge region1.v2.argotunnel.com:7844")
-                val config = repository.getServerConfig()
-
-                assertEquals("--edge region1.v2.argotunnel.com:7844", config.cloudflareTunnelExtraArgs)
-            }
     }
 
     @Nested
@@ -2127,74 +1731,5 @@ class SettingsRepositoryImplTest {
     @Nested
     @DisplayName("Privacy Mode")
     inner class PrivacyMode {
-        @Test
-        fun `privacy config defaults when unset`() =
-            testScope.runTest {
-                assertEquals(PrivacyModeConfig(), repository.getServerConfig().privacyModeConfig)
-            }
-
-        @Test
-        fun `updatePrivacyModeEnabled persists`() =
-            testScope.runTest {
-                repository.updatePrivacyModeEnabled(true)
-                assertTrue(
-                    repository.serverConfig
-                        .first()
-                        .privacyModeConfig.enabled,
-                )
-                repository.updatePrivacyModeEnabled(false)
-                assertFalse(
-                    repository.serverConfig
-                        .first()
-                        .privacyModeConfig.enabled,
-                )
-            }
-
-        @Test
-        fun `updatePrivacyCategoryEnabled adds and removes from disabled set`() =
-            testScope.runTest {
-                repository.updatePrivacyCategoryEnabled(PiiCategory.NAMES, false)
-                assertFalse(
-                    repository.serverConfig
-                        .first()
-                        .privacyModeConfig
-                        .isCategoryEnabled(PiiCategory.NAMES),
-                )
-
-                repository.updatePrivacyCategoryEnabled(PiiCategory.NAMES, true)
-                assertTrue(
-                    repository.serverConfig
-                        .first()
-                        .privacyModeConfig
-                        .isCategoryEnabled(PiiCategory.NAMES),
-                )
-            }
-
-        @Test
-        fun `updatePrivacyRedactionMode and placeholder format persist`() =
-            testScope.runTest {
-                repository.updatePrivacyRedactionMode(RedactionMode.REDACT)
-                repository.updatePrivacyPlaceholderFormat(PlaceholderFormat.NUMBERED)
-
-                val config = repository.serverConfig.first().privacyModeConfig
-                assertEquals(RedactionMode.REDACT, config.redactionMode)
-                assertEquals(PlaceholderFormat.NUMBERED, config.placeholderFormat)
-            }
-
-        @Test
-        fun `privacy benchmark estimate persists`() =
-            testScope.runTest {
-                assertEquals(null, repository.privacyBenchmarkEstimateSeconds.first())
-                repository.updatePrivacyBenchmarkEstimateSeconds(1.5)
-                assertEquals(1.5, repository.privacyBenchmarkEstimateSeconds.first())
-            }
-
-        @Test
-        fun `privacy card dismissal persists and defaults to false`() =
-            testScope.runTest {
-                assertFalse(repository.privacyModeCardDismissed.first())
-                repository.updatePrivacyModeCardDismissed(true)
-                assertTrue(repository.privacyModeCardDismissed.first())
-            }
     }
 }

@@ -4,9 +4,7 @@ import androidx.annotation.StringRes
 import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
-import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
 import com.danielealbano.androidremotecontrolmcp.mcp.canonicalResource
-import com.danielealbano.androidremotecontrolmcp.mcp.normalizeBaseUrl
 import com.danielealbano.androidremotecontrolmcp.mcp.overrideBaseUrl
 import java.net.URLEncoder
 
@@ -28,15 +26,15 @@ sealed interface RegisterCardState {
     /** The card's message or hints, one per line. */
     val hintsRes: List<Int>
 
-    /** No tunnel is enabled: only a message that one is needed first. */
+    /** No public URL override is set: only a message that one is needed first. */
     data object NoTunnel : RegisterCardState {
         override val hintsRes: List<Int> get() = listOf(R.string.register_card_no_tunnel)
     }
 
     /**
-     * A tunnel is enabled. The services reach the phone through [url] and log in with OAuth, so a URL can be registered
-     * only when known, while [oauthEnabled], and once the running server uses the saved settings ([restartNeeded]
-     * false); a button tapped before asks to get there ([RegisterFlow]).
+     * A public URL override is set. The services reach the phone through [url] and log in with OAuth, so a URL can be
+     * registered only when known, while [oauthEnabled], and once the running server uses the saved settings
+     * ([restartNeeded] false); a button tapped before asks to get there ([RegisterFlow]).
      */
     data class TunnelEnabled(
         val url: TunnelUrl,
@@ -47,14 +45,7 @@ sealed interface RegisterCardState {
 
         val canRegister: Boolean get() = url is TunnelUrl.Known && oauthEnabled && !restartNeeded
 
-        /** Only a failed tunnel: a button explains the other states when tapped, and the tunnel is not its to fix. */
-        override val hintsRes: List<Int>
-            get() =
-                if (url == TunnelUrl.Missing.TUNNEL_FAILED) {
-                    listOf(R.string.register_card_tunnel_failed)
-                } else {
-                    emptyList()
-                }
+        override val hintsRes: List<Int> get() = emptyList()
     }
 }
 
@@ -133,58 +124,30 @@ object RegisterLinks {
             ?: if (model.startsWith(manufacturer, ignoreCase = true)) model else "$manufacturer $model"
 
     /**
-     * The card for the saved [config], [tunnelStatus] and [serverStatus]. The MCP URL is the first valid endpoint of a
-     * connected tunnel, replaced by the public URL override when one is set: the OAuth metadata names the override, so
-     * a service given another URL could not log in. A running server keeps the OAuth toggle and the override it started
-     * with, so a change of either needs a restart first.
+     * The card for the saved [config] and [serverStatus]. The MCP URL is the public URL override: the OAuth metadata
+     * names that override, so a service given another URL could not log in. Without an override there is nothing to
+     * register. A running server keeps the OAuth toggle and the override it started with, so a change of either needs
+     * a restart first.
      */
     fun cardState(
         config: ServerConfig,
-        tunnelStatus: TunnelStatus,
         serverStatus: ServerStatus,
     ): RegisterCardState {
-        if (!config.tunnelEnabled) return RegisterCardState.NoTunnel
+        val override = overrideBaseUrl(config.publicUrlOverride) ?: return RegisterCardState.NoTunnel
         val running = serverStatus as? ServerStatus.Running
         val restartNeeded =
             running != null &&
                 (
                     running.oauthEnabled != config.oauthEnabled ||
-                        overrideBaseUrl(running.publicUrlOverride) != overrideBaseUrl(config.publicUrlOverride)
+                        overrideBaseUrl(running.publicUrlOverride) != override
                 )
-        val url = tunnelUrl(config, tunnelStatus, serverStatus)
+        val url =
+            when {
+                serverStatus is ServerStatus.Starting -> TunnelUrl.Missing.WAITING
+                serverStatus !is ServerStatus.Running -> TunnelUrl.Missing.SERVER_STOPPED
+                else -> TunnelUrl.Known(canonicalResource(override))
+            }
         return RegisterCardState.TunnelEnabled(url, config.oauthEnabled, restartNeeded)
-    }
-
-    private fun tunnelUrl(
-        config: ServerConfig,
-        tunnelStatus: TunnelStatus,
-        serverStatus: ServerStatus,
-    ): TunnelUrl {
-        val connected = tunnelStatus as? TunnelStatus.Connected
-        val endpoint = connected?.endpoints?.firstOrNull { it.valid }?.url
-        // The server's state decides first: a URL counts only while it runs, never from a tunnel status left behind.
-        return when {
-            serverStatus is ServerStatus.Starting -> {
-                TunnelUrl.Missing.WAITING
-            }
-
-            serverStatus !is ServerStatus.Running -> {
-                TunnelUrl.Missing.SERVER_STOPPED
-            }
-
-            endpoint != null -> {
-                val baseUrl = overrideBaseUrl(config.publicUrlOverride) ?: normalizeBaseUrl(endpoint)
-                TunnelUrl.Known(canonicalResource(baseUrl))
-            }
-
-            tunnelStatus is TunnelStatus.Error || connected != null -> {
-                TunnelUrl.Missing.TUNNEL_FAILED
-            }
-
-            else -> {
-                TunnelUrl.Missing.WAITING
-            }
-        }
     }
 
     /**

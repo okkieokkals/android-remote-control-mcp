@@ -7,7 +7,6 @@ import androidx.hilt.work.HiltWorkerFactory
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.services.apps.AppIconCache
 import com.danielealbano.androidremotecontrolmcp.services.shell.ShizukuProviderSwitchImpl
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelServiceAlertsImpl
 import com.danielealbano.androidremotecontrolmcp.services.update.UpdateCheckScheduler
 import com.danielealbano.androidremotecontrolmcp.startup.runFlavorStartupMigrations
 import com.danielealbano.androidremotecontrolmcp.utils.LanguageChangeCallback
@@ -61,7 +60,6 @@ class McpApplication :
         runFlavorStartupMigrations(this)
         McpNotificationChannels.createAll(this)
         channelLanguages.register(this)
-        ArcTunnelServiceAlertsImpl.clearLeftover(this)
         configureOsmdroid()
         appIconCache.preload()
         // Apply the one-time auth-model migration eagerly so the UI Flow reflects the migrated model
@@ -86,8 +84,6 @@ class McpApplication :
         const val MCP_SERVER_CHANNEL_ID = "mcp_server_channel"
         const val OAUTH_APPROVAL_CHANNEL_ID = "oauth_approval_channel"
         const val UPDATE_CHANNEL_ID = "update_channel"
-        const val ARC_TUNNEL_ALERT_CHANNEL_ID = "arc_tunnel_alert_channel"
-        const val ARC_TUNNEL_STATUS_CHANNEL_ID = "arc_tunnel_status_channel"
         const val ELEVATION_APPROVAL_CHANNEL_ID = "shell_elevation_approval_channel"
     }
 }

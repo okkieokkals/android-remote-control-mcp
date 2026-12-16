@@ -49,25 +49,11 @@ import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerSystemActionT
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerTextInputTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerTouchActionTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerUtilityTools
-import com.danielealbano.androidremotecontrolmcp.privacy.ContextExtractor
-import com.danielealbano.androidremotecontrolmcp.privacy.DeterministicEngine
 import com.danielealbano.androidremotecontrolmcp.privacy.PlaceholderSubstitutor
 import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyModeManager
 import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyModeStatus
-import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyPipelineImpl
 import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyToolGate
 import com.danielealbano.androidremotecontrolmcp.privacy.PseudonymStore
-import com.danielealbano.androidremotecontrolmcp.privacy.RedactionEngine
-import com.danielealbano.androidremotecontrolmcp.privacy.Redactor
-import com.danielealbano.androidremotecontrolmcp.privacy.detectors.CardDetector
-import com.danielealbano.androidremotecontrolmcp.privacy.detectors.CredentialDetector
-import com.danielealbano.androidremotecontrolmcp.privacy.detectors.EmailDetector
-import com.danielealbano.androidremotecontrolmcp.privacy.detectors.IbanDetector
-import com.danielealbano.androidremotecontrolmcp.privacy.detectors.NationalIdDetector
-import com.danielealbano.androidremotecontrolmcp.privacy.detectors.PhoneDetector
-import com.danielealbano.androidremotecontrolmcp.privacy.ner.NerCache
-import com.danielealbano.androidremotecontrolmcp.privacy.ner.NerEngine
-import com.danielealbano.androidremotecontrolmcp.privacy.ner.PiiModelInference
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityNodeCache
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityNodeData
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityServiceProvider
@@ -219,35 +205,11 @@ object McpIntegrationTestHelper {
      */
     fun createMockDependencies(): MockDependencies {
         val statusFlow = MutableStateFlow<PrivacyModeStatus>(PrivacyModeStatus.Disabled)
-        // disabled by default; setPrivacy() changes it
+        // disabled by default; setPrivacy() changes it. The gate is a pass-through.
         val configFlow = MutableStateFlow(PrivacyModeConfig())
         val pseudonymStore = PseudonymStore()
-        val piiModelInference = mockk<PiiModelInference>()
-        coEvery { piiModelInference.infer(any()) } returns emptyList()
-        val manager = mockk<PrivacyModeManager>()
-        // reads the LATEST value each call
+        val manager = mockk<PrivacyModeManager>(relaxed = true)
         coEvery { manager.currentConfig() } answers { configFlow.value }
-        every { manager.status } returns statusFlow
-        val redactor = Redactor(pseudonymStore)
-        val pipeline =
-            PrivacyPipelineImpl(
-                manager = manager,
-                engine =
-                    RedactionEngine(
-                        DeterministicEngine(
-                            CredentialDetector(),
-                            CardDetector(),
-                            IbanDetector(),
-                            EmailDetector(),
-                            PhoneDetector(),
-                            NationalIdDetector(),
-                        ),
-                        NerEngine(piiModelInference, NerCache()),
-                        ContextExtractor(),
-                        redactor,
-                    ),
-                redactor = redactor,
-            )
         return MockDependencies(
             actionExecutor = mockk(relaxed = true),
             accessibilityServiceProvider = mockk(relaxed = true),
@@ -272,9 +234,8 @@ object McpIntegrationTestHelper {
             privacyStatusFlow = statusFlow,
             privacyConfigFlow = configFlow,
             privacyModeManager = manager,
-            piiModelInference = piiModelInference,
             pseudonymStore = pseudonymStore,
-            privacyToolGate = PrivacyToolGate(pipeline, ContextExtractor()),
+            privacyToolGate = PrivacyToolGate(),
             placeholderSubstitutor = PlaceholderSubstitutor(pseudonymStore),
             serverLog = RecordingServerLogRepository(),
         )
@@ -716,7 +677,6 @@ data class MockDependencies(
     val privacyStatusFlow: MutableStateFlow<PrivacyModeStatus>,
     val privacyConfigFlow: MutableStateFlow<PrivacyModeConfig>,
     val privacyModeManager: PrivacyModeManager,
-    val piiModelInference: PiiModelInference,
     val pseudonymStore: PseudonymStore,
     val privacyToolGate: PrivacyToolGate,
     val placeholderSubstitutor: PlaceholderSubstitutor,

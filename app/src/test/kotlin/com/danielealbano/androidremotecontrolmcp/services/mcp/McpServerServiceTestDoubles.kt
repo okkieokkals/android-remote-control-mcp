@@ -7,7 +7,6 @@ internal fun relaxedMcpServerService(): McpServerService =
     McpServerService().apply {
         settingsRepository = mockk(relaxed = true)
         certificateManager = mockk(relaxed = true)
-        tunnelManager = mockk(relaxed = true)
         toolRegistration = mockk(relaxed = true)
         inFlightToolCalls = mockk(relaxed = true)
         listenerRules = mockk(relaxed = true)
@@ -20,9 +19,6 @@ internal fun relaxedMcpServerService(): McpServerService =
         geoIpResolver = mockk(relaxed = true)
         oauthHttpFetcher = mockk(relaxed = true)
         serverLogRepository = mockk(relaxed = true)
-        privacyModeManager = mockk(relaxed = true)
-        pseudonymStore = mockk(relaxed = true)
-        nerCache = mockk(relaxed = true)
         shellLifecycle = mockk(relaxed = true)
         idempotencyStore = mockk(relaxed = true)
     }

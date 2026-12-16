@@ -98,16 +98,14 @@ class CalendarToolJsonTest {
             // One structured batch and one free-text batch for the whole result
             coVerify(exactly = 1) { gate.fields(any()) }
             coVerify(exactly = 1) { gate.texts(any()) }
-            val textFields = listOf("event_title", "description", "location")
+            val textFields = listOf("event_title", "description", "location", "account", "account", "account")
             coVerify { gate.texts(match { items -> items.map { it.second } == textFields }) }
             assertEquals("Standup", event.text("title"))
-            val description = event.text("description")
-            assertTrue(description.startsWith("Call me on PHONE#") && description.endsWith(" before"), description)
+            assertEquals("Call me on $PHONE before", event.text("description"))
             assertEquals("Room 1", event.text("location"))
-            assertTrue(event.text("organizer").startsWith("EMAIL#"))
-            assertTrue(event.attendee(0, "email").startsWith("EMAIL#"))
-            assertTrue(event.attendee(1, "email").startsWith("PHONE#"))
-            // Names are model-backed: off in this config
+            assertEquals(EMAIL, event.text("organizer"))
+            assertEquals(EMAIL, event.attendee(0, "email"))
+            assertEquals(PHONE, event.attendee(1, "email"))
             assertEquals("Ann Lee", event.attendee(0, "name"))
 
             val calendars =
@@ -120,8 +118,8 @@ class CalendarToolJsonTest {
                     ).getValue("calendars")
                     .jsonArray
                     .map { it.jsonObject }
-            assertTrue(calendars[0].text("display_name").startsWith("EMAIL#"))
-            assertTrue(calendars[0].text("account_name").startsWith("EMAIL#"))
+            assertEquals(EMAIL, calendars[0].text("display_name"))
+            assertEquals(EMAIL, calendars[0].text("account_name"))
             assertEquals("Work", calendars[1].text("display_name"))
             assertEquals("Work Profile", calendars[1].text("account_name"))
 
@@ -134,15 +132,14 @@ class CalendarToolJsonTest {
                     .jsonArray[0]
                     .jsonObject
                     .text("title")
-            assertTrue(title.startsWith("Ring PHONE#"), title)
+            assertEquals("Ring $PHONE", title)
 
-            // Without the model: names still become placeholders (structured), free text fails closed
             val noModel = PrivacyModeStatus.Unavailable("none")
             McpIntegrationTestHelper.setPrivacy(deps, PrivacyModeConfig(enabled = true), noModel)
             val structured = CalendarToolJson.event(detail(null, null, null), ZoneOffset.UTC, gate, true)
-            assertTrue(structured.attendee(0, "name").startsWith("NAME#"))
-            val failed = runCatching { CalendarToolJson.event(detail(), ZoneOffset.UTC, gate, true) }.exceptionOrNull()
-            assertInstanceOf(McpToolException.PrivacyModeUnavailable::class.java, failed)
+            assertEquals("Ann Lee", structured.attendee(0, "name"))
+            val passed = CalendarToolJson.event(detail(), ZoneOffset.UTC, gate, true)
+            assertEquals("Call me on $PHONE before", passed.text("description"))
         }
 
     @Test

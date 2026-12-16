@@ -1,12 +1,12 @@
 .PHONY: help check-deps check-deps-updates update-deps build build-foss build-release clean \
-        test-unit test-integration test-e2e test coverage privacy-benchmark \
+        test-unit test-integration test-e2e test coverage \
         lint lint-fix \
         install install-release uninstall grant-permissions start-server forward-port \
         setup-emulator start-emulator stop-emulator \
         logs logs-clear \
         build-release-bundle \
         version-bump-patch version-bump-minor version-bump-major \
-        compile-cloudflared compile-ngrok-native check-so-alignment \
+        check-so-alignment \
         all ci
 
 # Variables
@@ -129,16 +129,16 @@ update-deps: ## Update version catalog with latest stable versions (interactive)
 # Build
 # ─────────────────────────────────────────────────────────────────────────────
 
-build: compile-cloudflared compile-ngrok-native ## Build gms debug APK
+build: ## Build gms debug APK
 	$(GRADLE) assembleGmsDebug
 
-build-foss: compile-cloudflared compile-ngrok-native ## Build foss (F-Droid) debug APK
+build-foss: ## Build foss (F-Droid) debug APK
 	$(GRADLE) assembleFossDebug
 
-build-release: compile-cloudflared compile-ngrok-native ## Build gms + foss release APKs
+build-release: ## Build gms + foss release APKs
 	$(GRADLE) assembleGmsRelease assembleFossRelease
 
-build-release-bundle: compile-cloudflared compile-ngrok-native ## Build signed gms release AAB for Google Play upload
+build-release-bundle: ## Build signed gms release AAB for Google Play upload
 	@test -f keystore.properties || { \
 		echo "ERROR: keystore.properties not found — the AAB would be UNSIGNED and rejected by Google Play."; \
 		echo "Create it from keystore.properties.example first."; \
@@ -155,16 +155,13 @@ clean: ## Clean build artifacts
 # ─────────────────────────────────────────────────────────────────────────────
 
 test-unit: ## Run unit tests (includes integration tests since both are JVM-based)
-	$(if $(wildcard .env),set -a && . ./.env && set +a &&,) $(GRADLE) :app:test :privacy:test :privacy-benchmark:test
+	$(if $(wildcard .env),set -a && . ./.env && set +a &&,) $(GRADLE) :app:test
 
 test-integration: ## Run integration tests (JVM-based, no emulator required)
 	$(if $(wildcard .env),set -a && . ./.env && set +a &&,) $(GRADLE) :app:testGmsDebugUnitTest --tests "com.danielealbano.androidremotecontrolmcp.integration.*"
 
 test-e2e: ## Run E2E tests (requires rootful podman socket)
 	$(if $(wildcard .env),set -a && . ./.env && set +a &&,) DOCKER_HOST=unix:///run/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true $(GRADLE) :e2e-tests:cleanTest :e2e-tests:test
-
-privacy-benchmark: ## Run the Privacy Mode effectiveness benchmark (downloads model + dataset to privacy-benchmark/.cache on first run)
-	$(GRADLE) :privacy-benchmark:run $(if $(BENCHMARK_ARGS),--args="$(BENCHMARK_ARGS)",)
 
 test: test-unit test-e2e ## Run all tests
 
@@ -347,156 +344,6 @@ version-bump-major: ## Bump major version (1.0.0 -> 2.0.0)
 	rm -f gradle.properties.bak; \
 	echo "Version bumped: $$CURRENT -> $$NEW_VERSION (versionCode is derived from git, not bumped here)"
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Native Binary Compilation (cloudflared + ngrok)
-# ─────────────────────────────────────────────────────────────────────────────
-
-# NDK root auto-detection: check ANDROID_HOME/ndk first, then brew cask location
-NDK_ROOT := $(shell \
-	if [ -d "$(ANDROID_HOME)/ndk" ] && ls "$(ANDROID_HOME)/ndk" 2>/dev/null | grep -q .; then \
-		ls -d "$(ANDROID_HOME)/ndk"/*/ 2>/dev/null | sort -V | tail -1; \
-	elif [ -d "/opt/homebrew/Caskroom/android-ndk" ]; then \
-		NDK_VER=$$(ls /opt/homebrew/Caskroom/android-ndk/ | sort -V | tail -1); \
-		APP_DIR=$$(ls -d "/opt/homebrew/Caskroom/android-ndk/$$NDK_VER/"*.app 2>/dev/null | head -1); \
-		echo "$$APP_DIR/Contents/NDK"; \
-	fi)
-NDK_BIN := $(NDK_ROOT)/toolchains/llvm/prebuilt/$(shell uname -s | tr A-Z a-z)-$(shell uname -m | sed 's/aarch64/x86_64/; s/arm64/x86_64/')/bin
-
-CLOUDFLARED_SRC_DIR := vendor/cloudflared
-CLOUDFLARED_JNILIBS_DIR := app/src/main/jniLibs
-# Version stamp, as upstream builds it (without it the binary reports "DEV"). The build time is the date of
-# the release's RELEASE_NOTES commit, not the clock, so the same submodule commit always gets the same version stamp.
-CLOUDFLARED_VERSION = $(shell git -C $(CLOUDFLARED_SRC_DIR) describe --tags --always --match "[0-9][0-9][0-9][0-9].*.*")
-CLOUDFLARED_BUILD_TIME = $(shell TZ=UTC git -C $(CLOUDFLARED_SRC_DIR) log -1 --format=%ad --date=format-local:'%Y-%m-%d-%H:%M UTC' -- RELEASE_NOTES)
-CLOUDFLARED_LDFLAGS = -s -w -X 'main.Version=$(CLOUDFLARED_VERSION)' -X 'main.BuildTime=$(CLOUDFLARED_BUILD_TIME)' -extldflags=-Wl,-z,max-page-size=16384
-
-compile-cloudflared: ## Cross-compile cloudflared for Android (requires Go + Android NDK)
-	@if [ ! -f "$(CLOUDFLARED_SRC_DIR)/cmd/cloudflared/main.go" ]; then \
-		echo "ERROR: cloudflared submodule not initialized."; \
-		echo "Run: git submodule update --init vendor/cloudflared"; \
-		exit 1; \
-	fi
-	@if [ ! -d "$(NDK_ROOT)" ]; then \
-		echo "ERROR: Android NDK not found."; \
-		echo "Install via: brew install --cask android-ndk"; \
-		echo "Or install via SDK Manager: sdkmanager \"ndk;27.2.12479018\""; \
-		exit 1; \
-	fi
-	@echo "Compiling cloudflared from submodule ($(CLOUDFLARED_SRC_DIR))..."
-	@echo "Using NDK: $(NDK_ROOT)"
-	@echo ""
-	@echo "Compiling cloudflared for arm64-v8a..."
-	mkdir -p $(CLOUDFLARED_JNILIBS_DIR)/arm64-v8a
-	cd $(CLOUDFLARED_SRC_DIR) && \
-		CGO_ENABLED=1 GOOS=android GOARCH=arm64 \
-		CC=$(NDK_BIN)/aarch64-linux-android21-clang \
-		go build -a -installsuffix cgo -ldflags="$(CLOUDFLARED_LDFLAGS)" \
-		-o $(CURDIR)/$(CLOUDFLARED_JNILIBS_DIR)/arm64-v8a/libcloudflared.so \
-		./cmd/cloudflared
-	@echo ""
-	@echo "Compiling cloudflared for x86_64..."
-	mkdir -p $(CLOUDFLARED_JNILIBS_DIR)/x86_64
-	cd $(CLOUDFLARED_SRC_DIR) && \
-		CGO_ENABLED=1 GOOS=android GOARCH=amd64 \
-		CC=$(NDK_BIN)/x86_64-linux-android21-clang \
-		go build -a -installsuffix cgo -ldflags="$(CLOUDFLARED_LDFLAGS)" \
-		-o $(CURDIR)/$(CLOUDFLARED_JNILIBS_DIR)/x86_64/libcloudflared.so \
-		./cmd/cloudflared
-	@echo ""
-	@echo "cloudflared compiled successfully for arm64-v8a and x86_64"
-
-NGROK_SRC_DIR := vendor/ngrok-java
-NGROK_NATIVE_DIR := $(NGROK_SRC_DIR)/ngrok-java-native
-NGROK_JNILIBS_DIR := app/src/main/jniLibs
-NGROK_JAVA_JAR := $(NGROK_SRC_DIR)/ngrok-java/target/ngrok-java-1.2.0-SNAPSHOT.jar
-NGROK_NATIVE_CLASSES_JAR := $(NGROK_NATIVE_DIR)/target/ngrok-java-native-classes.jar
-NGROK_HOST_NATIVE_DIR := $(NGROK_NATIVE_DIR)/target/aarch64-apple-darwin/release
-# JDK home used to bootstrap the ngrok-java native build (Maven still selects the compiler via
-# toolchains.xml). Resolution order: an explicit JAVA_HOME wins; otherwise detect per-OS — macOS
-# uses java_home (falling back to the homebrew openjdk@17), any other OS derives it from the javac
-# on PATH. Override explicitly with `make ... JAVA_HOME_17=/path/to/jdk` if detection is wrong.
-ifneq ($(strip $(JAVA_HOME)),)
-JAVA_HOME_17 ?= $(JAVA_HOME)
-else ifeq ($(shell uname -s),Darwin)
-JAVA_HOME_17 ?= $(shell /usr/libexec/java_home -v 17 2>/dev/null || echo /opt/homebrew/opt/openjdk@17)
-else
-JAVA_HOME_17 ?= $(shell d=$$(command -v javac 2>/dev/null) && dirname "$$(dirname "$$(readlink -f "$$d")")")
-endif
-
-compile-ngrok-native: ## Build ngrok-java native library from source (requires Rust + Android NDK + Maven)
-	@if [ ! -f "$(NGROK_NATIVE_DIR)/Cargo.toml" ]; then \
-		echo "ERROR: ngrok-java submodule not initialized."; \
-		echo "Run: git submodule update --init vendor/ngrok-java"; \
-		exit 1; \
-	fi
-	@if [ ! -d "$(NDK_ROOT)" ]; then \
-		echo "ERROR: Android NDK not found."; \
-		echo "Install via: brew install --cask android-ndk"; \
-		exit 1; \
-	fi
-	@if ! command -v cargo >/dev/null 2>&1; then \
-		echo "ERROR: Rust/cargo not found. Install: https://rustup.rs/"; \
-		exit 1; \
-	fi
-	@RUSTC_MINOR=$$(rustc --version 2>/dev/null | awk '{split($$2, v, "."); print v[2]}'); \
-	if [ "$${RUSTC_MINOR:-0}" -lt 85 ]; then \
-		echo "ERROR: rustc 1.85+ required for the ngrok-java native build (ngrok 0.19 is Rust edition 2024)."; \
-		echo "       Found: $$(rustc --version 2>/dev/null || echo none). Update: rustup update stable"; \
-		exit 1; \
-	fi
-	@if ! command -v mvn >/dev/null 2>&1; then \
-		echo "ERROR: Maven not found. Install: brew install maven"; \
-		exit 1; \
-	fi
-	@echo "=== Compiling ngrok-java from source ==="
-	@echo ""
-	@echo "Step 1: Compiling Java classes (needed for JNI code generation)..."
-	cd $(NGROK_SRC_DIR) && \
-		JAVA_HOME=$(JAVA_HOME_17) \
-		JAVA_11_HOME=$(JAVA_HOME_17) \
-		JAVA_17_HOME=$(JAVA_HOME_17) \
-		mvn compile -pl ngrok-java-native --also-make --global-toolchains toolchains.xml -q
-	@echo ""
-	@echo "Step 2: Packaging Java JAR..."
-	cd $(NGROK_SRC_DIR) && \
-		JAVA_HOME=$(JAVA_HOME_17) \
-		JAVA_11_HOME=$(JAVA_HOME_17) \
-		JAVA_17_HOME=$(JAVA_HOME_17) \
-		mvn package -pl ngrok-java -DskipTests --global-toolchains toolchains.xml -q
-	@echo ""
-	@echo "Step 3: Packaging ngrok-java-native Java classes into JAR..."
-	cd $(NGROK_NATIVE_DIR)/target/classes && jar cf ../ngrok-java-native-classes.jar com/
-	@echo ""
-	@echo "Step 4: Building native library for arm64-v8a (aarch64-linux-android)..."
-	cd $(NGROK_NATIVE_DIR) && \
-		CC_aarch64_linux_android="$(NDK_BIN)/aarch64-linux-android21-clang" \
-		AR_aarch64_linux_android="$(NDK_BIN)/llvm-ar" \
-		CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$(NDK_BIN)/aarch64-linux-android21-clang" \
-		cargo build --release --target aarch64-linux-android
-	@echo ""
-	@echo "Step 5: Building native library for x86_64 (x86_64-linux-android)..."
-	cd $(NGROK_NATIVE_DIR) && \
-		CC_x86_64_linux_android="$(NDK_BIN)/x86_64-linux-android21-clang" \
-		AR_x86_64_linux_android="$(NDK_BIN)/llvm-ar" \
-		CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="$(NDK_BIN)/x86_64-linux-android21-clang" \
-		cargo build --release --target x86_64-linux-android
-	@echo ""
-	@echo "Step 6: Building native library for host (JVM tests)..."
-	cd $(NGROK_NATIVE_DIR) && cargo build --release
-	@echo ""
-	@echo "Step 7: Packaging host native library into JAR (for classpath loading)..."
-	cd $(NGROK_NATIVE_DIR)/target/release && jar cf ../ngrok-java-native-host.jar $$(ls libngrok_java.so libngrok_java.dylib 2>/dev/null)
-	@echo ""
-	@echo "Step 8: Copying .so files to jniLibs..."
-	mkdir -p $(NGROK_JNILIBS_DIR)/arm64-v8a $(NGROK_JNILIBS_DIR)/x86_64
-	cp $(NGROK_NATIVE_DIR)/target/aarch64-linux-android/release/libngrok_java.so $(NGROK_JNILIBS_DIR)/arm64-v8a/
-	cp $(NGROK_NATIVE_DIR)/target/x86_64-linux-android/release/libngrok_java.so $(NGROK_JNILIBS_DIR)/x86_64/
-	@echo ""
-	@echo "ngrok-java compiled successfully:"
-	@echo "  JAR:     $(NGROK_JAVA_JAR)"
-	@echo "  arm64:   $(NGROK_JNILIBS_DIR)/arm64-v8a/libngrok_java.so"
-	@echo "  x86_64:  $(NGROK_JNILIBS_DIR)/x86_64/libngrok_java.so"
-	@echo "  host:    $(NGROK_NATIVE_DIR)/target/release/"
 
 check-so-alignment: ## Check 16KB page alignment of native .so libraries in debug APK
 	@if ! command -v llvm-objdump >/dev/null 2>&1; then \

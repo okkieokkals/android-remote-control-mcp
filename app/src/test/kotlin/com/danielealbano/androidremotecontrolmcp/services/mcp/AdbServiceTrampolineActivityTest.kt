@@ -2,7 +2,6 @@ package com.danielealbano.androidremotecontrolmcp.services.mcp
 
 import android.content.Intent
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelEnrollService
 import io.mockk.every
 import io.mockk.mockkConstructor
 import io.mockk.mockkObject
@@ -40,11 +39,6 @@ class AdbServiceTrampolineActivityTest {
         assertEquals("stop", AdbServiceTrampolineActivity.ACTION_VALUE_STOP)
     }
 
-    @Test
-    fun `ACTION_VALUE_ENROLL_TUNNEL has expected value`() {
-        assertEquals("enroll-tunnel", AdbServiceTrampolineActivity.ACTION_VALUE_ENROLL_TUNNEL)
-    }
-
     @Nested
     @DisplayName("handle")
     inner class Handle {
@@ -57,8 +51,6 @@ class AdbServiceTrampolineActivityTest {
 
         private fun prepare(status: ServerStatus = ServerStatus.Stopped) {
             every { activity.startForegroundService(any()) } returns null
-            mockkObject(ArcTunnelEnrollService.Companion)
-            every { ArcTunnelEnrollService.start(any(), any(), any()) } returns true
             mockkConstructor(Intent::class)
             every { anyConstructed<Intent>().setAction(any()) } answers { self as Intent }
             withStatus(status)
@@ -80,38 +72,13 @@ class AdbServiceTrampolineActivityTest {
         }
 
         @Test
-        fun `handle enroll-tunnel starts the enrollment service`() {
+        fun `handle stop stops the server service`() {
             prepare()
 
-            activity.handle(AdbServiceTrampolineActivity.ACTION_VALUE_ENROLL_TUNNEL)
+            activity.handle(AdbServiceTrampolineActivity.ACTION_VALUE_STOP)
 
-            verify(exactly = 1) { ArcTunnelEnrollService.start(activity, null, false) }
-        }
-
-        @Test
-        fun `handle enroll-tunnel is ignored while the server runs`() {
-            prepare(
-                ServerStatus.Running(
-                    port = 8080,
-                    bindingAddress = "127.0.0.1",
-                    oauthEnabled = true,
-                    publicUrlOverride = "",
-                ),
-            )
-
-            activity.handle(AdbServiceTrampolineActivity.ACTION_VALUE_ENROLL_TUNNEL)
-
-            verify(exactly = 0) { ArcTunnelEnrollService.start(any(), any(), any()) }
-        }
-
-        @Test
-        fun `handle unknown action does nothing`() {
-            prepare()
-
-            activity.handle("nope")
-
-            verify(exactly = 0) { activity.startForegroundService(any()) }
-            verify(exactly = 0) { ArcTunnelEnrollService.start(any(), any(), any()) }
+            verify { anyConstructed<Intent>().setAction(McpServerService.ACTION_STOP) }
+            verify(exactly = 1) { activity.startForegroundService(any()) }
         }
     }
 }

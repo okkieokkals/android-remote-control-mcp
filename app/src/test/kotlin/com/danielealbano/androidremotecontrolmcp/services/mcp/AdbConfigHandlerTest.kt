@@ -6,17 +6,14 @@ import android.content.Intent
 import android.util.Log
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.CertificateSource
-import com.danielealbano.androidremotecontrolmcp.data.model.CloudflareTunnelMode
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
-import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.services.shell.ShellAdbConfigApplier
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProvider
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelEnrollment
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -50,7 +47,6 @@ class AdbConfigHandlerTest {
     private lateinit var settingsRepository: SettingsRepository
     private lateinit var storageLocationProvider: StorageLocationProvider
     private lateinit var handler: AdbConfigHandler
-    private lateinit var arcTunnelEnrollment: ArcTunnelEnrollment
     private lateinit var context: Context
     private val serverLog = RecordingServerLogRepository()
 
@@ -113,14 +109,13 @@ class AdbConfigHandlerTest {
         coEvery { storageLocationProvider.isLocationAuthorized(any()) } returns false
 
         context = mockk(relaxed = true)
-        arcTunnelEnrollment = mockk(relaxed = true)
         handler = newHandler()
     }
 
     private fun newHandler(): AdbConfigHandler {
         val isIpLiteral: (String) -> Boolean = { it in IP_LITERALS }
         val locations = storageLocationProvider
-        return AdbConfigHandler(settingsRepository, locations, serverLog, arcTunnelEnrollment, isIpLiteral)
+        return AdbConfigHandler(settingsRepository, locations, serverLog, isIpLiteral)
     }
 
     @AfterEach
@@ -290,30 +285,6 @@ class AdbConfigHandlerTest {
                     settingsRepository.updateSpecificBindAddress("2001:db8::20%wlan0")
                     settingsRepository.updateBindingAddress(BindingAddress.SPECIFIC)
                 }
-            }
-
-        @Test
-        @DisplayName("valid tunnel_local_port is applied")
-        fun validTunnelLocalPortApplied() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        int(AdbConfigHandler.EXTRA_TUNNEL_LOCAL_PORT, 49200)
-                    }
-                handler.handle(context, intent)
-                coVerify { settingsRepository.updateTunnelLocalPort(49200) }
-            }
-
-        @Test
-        @DisplayName("invalid tunnel_local_port is rejected")
-        fun invalidTunnelLocalPortRejected() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        int(AdbConfigHandler.EXTRA_TUNNEL_LOCAL_PORT, 70000)
-                    }
-                handler.handle(context, intent)
-                coVerify(exactly = 0) { settingsRepository.updateTunnelLocalPort(any()) }
             }
 
         @Test
@@ -500,251 +471,6 @@ class AdbConfigHandlerTest {
     @Nested
     @DisplayName("ACTION_CONFIGURE - Tunnel Settings")
     inner class ConfigureTunnelTests {
-        @Test
-        @DisplayName("tunnel_enabled is applied")
-        fun tunnelEnabled() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        boolean(AdbConfigHandler.EXTRA_TUNNEL_ENABLED, true)
-                    }
-                handler.handle(context, intent)
-                coVerify { settingsRepository.updateTunnelEnabled(true) }
-            }
-
-        @Test
-        @DisplayName("tunnel_provider CLOUDFLARE is applied")
-        fun tunnelProviderCloudflare() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_TUNNEL_PROVIDER, "CLOUDFLARE")
-                    }
-                handler.handle(context, intent)
-                coVerify { settingsRepository.updateTunnelProvider(TunnelProviderType.CLOUDFLARE) }
-            }
-
-        @Test
-        @DisplayName("tunnel_provider NGROK is applied")
-        fun tunnelProviderNgrok() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_TUNNEL_PROVIDER, "NGROK")
-                    }
-                handler.handle(context, intent)
-                coVerify { settingsRepository.updateTunnelProvider(TunnelProviderType.NGROK) }
-            }
-
-        @Test
-        @DisplayName("invalid tunnel_provider is rejected")
-        fun invalidTunnelProvider() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_TUNNEL_PROVIDER, "WIREGUARD")
-                    }
-                handler.handle(context, intent)
-                coVerify(exactly = 0) { settingsRepository.updateTunnelProvider(any()) }
-            }
-
-        @Test
-        @DisplayName("tunnel_provider hyphenated value is applied")
-        fun tunnelProviderArcTunnel() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_TUNNEL_PROVIDER, "android-remote-control-mcp-tunneld")
-                    }
-                handler.handle(context, intent)
-                coVerify { settingsRepository.updateTunnelProvider(TunnelProviderType.ARC_TUNNEL) }
-            }
-
-        @Test
-        @DisplayName("tunnel_provider enum name ARC_TUNNEL is ignored")
-        fun tunnelProviderEnumNameIgnored() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_TUNNEL_PROVIDER, "ARC_TUNNEL")
-                    }
-                handler.handle(context, intent)
-                coVerify(exactly = 0) { settingsRepository.updateTunnelProvider(any()) }
-            }
-
-        @Test
-        @DisplayName("arc_tunnel_base_address valid value is applied")
-        fun arcTunnelBaseAddressApplied() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_ARC_TUNNEL_BASE_ADDRESS, "tunnel.example.org")
-                    }
-                handler.handle(context, intent)
-                coVerify { settingsRepository.updateArcTunnelBaseAddress("tunnel.example.org") }
-            }
-
-        @Test
-        @DisplayName("arc_tunnel_base_address invalid value is ignored")
-        fun arcTunnelBaseAddressInvalid() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_ARC_TUNNEL_BASE_ADDRESS, "not a host")
-                    }
-                handler.handle(context, intent)
-                coVerify(exactly = 0) { settingsRepository.updateArcTunnelBaseAddress(any()) }
-            }
-
-        @Test
-        @DisplayName("arc_tunnel_status_check_enabled is applied")
-        fun arcTunnelStatusCheckApplied() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        boolean(AdbConfigHandler.EXTRA_ARC_TUNNEL_STATUS_CHECK_ENABLED, false)
-                    }
-                handler.handle(context, intent)
-                coVerify { settingsRepository.updateArcTunnelStatusCheckEnabled(false) }
-            }
-
-        @Test
-        @DisplayName("arc_tunnel_ct_check_enabled is applied")
-        fun arcTunnelCtCheckApplied() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        boolean(AdbConfigHandler.EXTRA_ARC_TUNNEL_CT_CHECK_ENABLED, false)
-                    }
-                handler.handle(context, intent)
-                coVerify { settingsRepository.updateArcTunnelCtCheckEnabled(false) }
-            }
-
-        @Test
-        @DisplayName("handleConfigure runs the migration before any write")
-        fun migrationRunsFirst() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        boolean(AdbConfigHandler.EXTRA_TUNNEL_ENABLED, true)
-                    }
-                handler.handle(context, intent)
-                coVerifyOrder {
-                    settingsRepository.ensureAuthModelMigrated()
-                    settingsRepository.updateTunnelEnabled(true)
-                }
-            }
-
-        @Test
-        @DisplayName("cloudflare_tunnel_mode FREE is applied")
-        fun cloudflareTunnelModeFree() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_CLOUDFLARE_TUNNEL_MODE, "FREE")
-                    }
-                handler.handle(context, intent)
-                coVerify { settingsRepository.updateCloudflareTunnelMode(CloudflareTunnelMode.FREE) }
-            }
-
-        @Test
-        @DisplayName("cloudflare_tunnel_mode TOKEN is applied")
-        fun cloudflareTunnelModeToken() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_CLOUDFLARE_TUNNEL_MODE, "TOKEN")
-                    }
-                handler.handle(context, intent)
-                coVerify { settingsRepository.updateCloudflareTunnelMode(CloudflareTunnelMode.TOKEN) }
-            }
-
-        @Test
-        @DisplayName("invalid cloudflare_tunnel_mode is rejected")
-        fun invalidCloudflareTunnelMode() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_CLOUDFLARE_TUNNEL_MODE, "INVALID")
-                    }
-                handler.handle(context, intent)
-                coVerify(exactly = 0) { settingsRepository.updateCloudflareTunnelMode(any()) }
-            }
-
-        @Test
-        @DisplayName("cloudflare_tunnel_token is applied")
-        fun cloudflareTunnelToken() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_CLOUDFLARE_TUNNEL_TOKEN, "eyJhIjoidGVzdCJ9")
-                    }
-                handler.handle(context, intent)
-                coVerify { settingsRepository.updateCloudflareTunnelToken("eyJhIjoidGVzdCJ9") }
-            }
-
-        @Test
-        @DisplayName("empty cloudflare_tunnel_token is ignored")
-        fun emptyCloudflareTunnelToken() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_CLOUDFLARE_TUNNEL_TOKEN, "")
-                    }
-                handler.handle(context, intent)
-                coVerify(exactly = 0) { settingsRepository.updateCloudflareTunnelToken(any()) }
-            }
-
-        @Test
-        @DisplayName("cloudflare_tunnel_extra_args is applied")
-        fun cloudflareTunnelExtraArgs() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(
-                            AdbConfigHandler.EXTRA_CLOUDFLARE_TUNNEL_EXTRA_ARGS,
-                            "--edge region1.v2.argotunnel.com:7844",
-                        )
-                    }
-                handler.handle(context, intent)
-                coVerify { settingsRepository.updateCloudflareTunnelExtraArgs("--edge region1.v2.argotunnel.com:7844") }
-            }
-
-        @Test
-        @DisplayName("missing cloudflare_tunnel_extra_args leaves setting untouched")
-        fun missingCloudflareTunnelExtraArgsIgnored() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_CLOUDFLARE_TUNNEL_TOKEN, "eyJhIjoidGVzdCJ9")
-                    }
-                handler.handle(context, intent)
-                coVerify(exactly = 0) { settingsRepository.updateCloudflareTunnelExtraArgs(any()) }
-            }
-
-        @Test
-        @DisplayName("ngrok_authtoken is applied")
-        fun ngrokAuthtoken() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_NGROK_AUTHTOKEN, "2abc_ngrok_token")
-                    }
-                handler.handle(context, intent)
-                coVerify { settingsRepository.updateNgrokAuthtoken("2abc_ngrok_token") }
-            }
-
-        @Test
-        @DisplayName("ngrok_domain is applied")
-        fun ngrokDomain() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_NGROK_DOMAIN, "my-app.ngrok-free.app")
-                    }
-                handler.handle(context, intent)
-                coVerify { settingsRepository.updateNgrokDomain("my-app.ngrok-free.app") }
-            }
     }
 
     @Nested
@@ -924,60 +650,6 @@ class AdbConfigHandlerTest {
     @Nested
     @DisplayName("ACTION_CONFIGURE - Composite and Edge Cases")
     inner class ConfigureCompositeTests {
-        @Test
-        @DisplayName("multiple settings are applied in single broadcast")
-        fun multipleSettings() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_BEARER_TOKEN, "token-123")
-                        string(AdbConfigHandler.EXTRA_BINDING_ADDRESS, "0.0.0.0")
-                        int(AdbConfigHandler.EXTRA_PORT, 3000)
-                        boolean(AdbConfigHandler.EXTRA_AUTO_START_ON_BOOT, true)
-                        boolean(AdbConfigHandler.EXTRA_TUNNEL_ENABLED, true)
-                        string(AdbConfigHandler.EXTRA_TUNNEL_PROVIDER, "NGROK")
-                        string(AdbConfigHandler.EXTRA_NGROK_AUTHTOKEN, "ngrok-token")
-                    }
-                handler.handle(context, intent)
-
-                coVerify { settingsRepository.updateBearerToken("token-123") }
-                coVerify { settingsRepository.updateBindingAddress(BindingAddress.NETWORK) }
-                coVerify { settingsRepository.updatePort(3000) }
-                coVerify { settingsRepository.updateAutoStartOnBoot(true) }
-                coVerify { settingsRepository.updateTunnelEnabled(true) }
-                coVerify { settingsRepository.updateTunnelProvider(TunnelProviderType.NGROK) }
-                coVerify { settingsRepository.updateNgrokAuthtoken("ngrok-token") }
-            }
-
-        @Test
-        @DisplayName("no extras leaves all settings unchanged")
-        fun noExtras() =
-            runTest {
-                val intent = createIntent(AdbConfigReceiver.ACTION_CONFIGURE)
-                handler.handle(context, intent)
-
-                coVerify(exactly = 0) { settingsRepository.updateBearerToken(any()) }
-                coVerify(exactly = 0) { settingsRepository.updateBindingAddress(any()) }
-                coVerify(exactly = 0) { settingsRepository.updatePort(any()) }
-                coVerify(exactly = 0) { settingsRepository.updateAutoStartOnBoot(any()) }
-                coVerify(exactly = 0) { settingsRepository.updateHideFromRecents(any()) }
-                coVerify(exactly = 0) { settingsRepository.updateHttpsEnabled(any()) }
-                coVerify(exactly = 0) { settingsRepository.updateCertificateSource(any()) }
-                coVerify(exactly = 0) { settingsRepository.updateCertificateHostname(any()) }
-                coVerify(exactly = 0) { settingsRepository.updateTunnelEnabled(any()) }
-                coVerify(exactly = 0) { settingsRepository.updateTunnelProvider(any()) }
-                coVerify(exactly = 0) { settingsRepository.updateNgrokAuthtoken(any()) }
-                coVerify(exactly = 0) { settingsRepository.updateNgrokDomain(any()) }
-                coVerify(exactly = 0) { settingsRepository.updateFileSizeLimit(any()) }
-                coVerify(exactly = 0) { settingsRepository.updateAllowHttpDownloads(any()) }
-                coVerify(exactly = 0) { settingsRepository.updateAllowUnverifiedHttpsCerts(any()) }
-                coVerify(exactly = 0) { settingsRepository.updateBlockLocalNetworkDownloads(any()) }
-                coVerify(exactly = 0) { settingsRepository.updateDownloadTimeout(any()) }
-                coVerify(exactly = 0) { settingsRepository.updateToolCallIndicatorEnabled(any()) }
-                coVerify(exactly = 0) { settingsRepository.updateToolCallIndicatorWaitSeconds(any()) }
-                coVerify(exactly = 0) { settingsRepository.updateDeviceSlug(any()) }
-                coVerify(exactly = 0) { settingsRepository.updateToolPermissionsConfig(any()) }
-            }
 
         @Test
         @DisplayName("valid JSON with disabledTools updates config")
@@ -1052,30 +724,6 @@ class AdbConfigHandlerTest {
             }
 
         @Test
-        @DisplayName("empty ngrok_authtoken is ignored")
-        fun emptyNgrokAuthtokenIgnored() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_NGROK_AUTHTOKEN, "")
-                    }
-                handler.handle(context, intent)
-                coVerify(exactly = 0) { settingsRepository.updateNgrokAuthtoken(any()) }
-            }
-
-        @Test
-        @DisplayName("absent ngrok_domain does not update setting")
-        fun absentNgrokDomain() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_NGROK_AUTHTOKEN, "some-token")
-                    }
-                handler.handle(context, intent)
-                coVerify(exactly = 0) { settingsRepository.updateNgrokDomain(any()) }
-            }
-
-        @Test
         @DisplayName("https_enabled false is applied")
         fun httpsEnabledFalse() =
             runTest {
@@ -1085,18 +733,6 @@ class AdbConfigHandlerTest {
                     }
                 handler.handle(context, intent)
                 coVerify { settingsRepository.updateHttpsEnabled(false) }
-            }
-
-        @Test
-        @DisplayName("tunnel_enabled false is applied")
-        fun tunnelEnabledFalse() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        boolean(AdbConfigHandler.EXTRA_TUNNEL_ENABLED, false)
-                    }
-                handler.handle(context, intent)
-                coVerify { settingsRepository.updateTunnelEnabled(false) }
             }
 
         @Test
@@ -1325,60 +961,6 @@ class AdbConfigHandlerTest {
                 coVerify(exactly = 0) { settingsRepository.updateOauthEnabled(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateBearerTokenEnabled(any()) }
                 coVerify(exactly = 0) { settingsRepository.updatePublicUrlOverride(any()) }
-            }
-    }
-
-    @Nested
-    @DisplayName("Free E2E tunnel enrollment")
-    inner class ArcTunnelEnrollTests {
-        @Test
-        @DisplayName("arc_tunnel_enroll true requests enrollment with the applied base address")
-        fun enrollRequested() =
-            runTest {
-                coEvery { settingsRepository.getServerConfig() } returns
-                    ServerConfig(arcTunnelBaseAddress = "tunnel.example.org")
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_ARC_TUNNEL_BASE_ADDRESS, "tunnel.example.org")
-                        boolean(AdbConfigHandler.EXTRA_ARC_TUNNEL_ENROLL, true)
-                    }
-                handler.handle(context, intent)
-                coVerify { settingsRepository.updateArcTunnelBaseAddress("tunnel.example.org") }
-                verify { arcTunnelEnrollment.requestEnroll(match { it.baseAddress == "tunnel.example.org" }) }
-            }
-
-        @Test
-        @DisplayName("arc_tunnel_enroll absent does nothing")
-        fun enrollAbsent() =
-            runTest {
-                handler.handle(context, createIntent(AdbConfigReceiver.ACTION_CONFIGURE))
-                verify(exactly = 0) { arcTunnelEnrollment.requestEnroll(any()) }
-            }
-
-        @Test
-        @DisplayName("arc_tunnel_enroll is ignored while the server runs")
-        fun enrollIgnoredWhileRunning() =
-            runTest {
-                mockkObject(McpServerService.Companion)
-                try {
-                    every { McpServerService.serverStatus } returns
-                        MutableStateFlow(
-                            ServerStatus.Running(
-                                port = 8080,
-                                bindingAddress = "127.0.0.1",
-                                oauthEnabled = true,
-                                publicUrlOverride = "",
-                            ),
-                        )
-                    val intent =
-                        createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                            boolean(AdbConfigHandler.EXTRA_ARC_TUNNEL_ENROLL, true)
-                        }
-                    handler.handle(context, intent)
-                    verify(exactly = 0) { arcTunnelEnrollment.requestEnroll(any()) }
-                } finally {
-                    unmockkObject(McpServerService.Companion)
-                }
             }
     }
 

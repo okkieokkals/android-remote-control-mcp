@@ -55,9 +55,7 @@
     <!-- Settings tab: subtitle of the Security entry, listing what that page holds -->
     <string name="settings_security_subtitle">HTTPS, certificate</string>
     <!-- Settings tab: title of the Tunnel entry, the page about reaching the server from the internet, and the title of that page -->
-    <string name="settings_tunnel_title">Tunnel</string>
     <!-- E2E means end-to-end encrypted; Cloudflare and ngrok are product names -->
-    <string name="settings_tunnel_subtitle">Free E2E tunnel, Cloudflare, ngrok</string>
     <!-- Settings tab: title of the MCP Tools entry, and the title of that page -->
     <string name="settings_mcp_tools_title">MCP Tools</string>
     <!-- Settings tab: subtitle of the MCP Tools entry -->
@@ -353,15 +351,12 @@
     <!-- Link to report a bug on GitHub -->
     <string name="about_link_issues">Report an Issue</string>
     <!-- About tab: link that opens the status page of the free E2E tunnel service -->
-    <string name="about_link_tunnel_status">Tunnel Status</string>
     <!-- About tab: link that opens the source code of the free E2E tunnel service -->
-    <string name="about_link_tunnel_server_repository">Tunnel Server Repository</string>
     <!-- About tab: heading of the section that credits the third-party projects the app uses -->
     <string name="about_attributions_section">Attributions</string>
     <!-- Legal attribution required by the data license: keep DB-IP, db-ip.com and CC BY 4.0 as they are -->
     <string name="about_attribution_dbip">IP geolocation data by DB-IP (db-ip.com), licensed under CC BY 4.0.</string>
     <!-- Legal attribution: keep Ai4Privacy and MIT as they are, and keep the sentence Built with Llama. exactly in English, as the Llama license requires -->
-    <string name="about_attribution_privacy_model">Privacy Mode PII detection model by Ai4Privacy (MIT license). Built with Llama.</string>
     <!-- Legal attribution required by Google for the Android robot -->
     <string name="about_attribution_android_robot">The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License.</string>
     <!-- Legal notice: keep the years, the name and GPLv3 as they are -->
@@ -774,32 +769,19 @@
     <!-- Button: makes the server reachable on the Wi-Fi network -->
     <string name="server_network_access_suggestion_wifi">Enable Wi-Fi access</string>
     <!-- Button: turns on the free end-to-end encrypted tunnel -->
-    <string name="server_network_access_suggestion_arc_tunnel">Enable free E2E tunnel</string>
     <!-- Button: opens the tunnel settings -->
-    <string name="server_network_access_suggestion_other_tunnels">Other tunnels</string>
 
     <!-- Server tab: alerts about the free E2E tunnel -->
-    <string name="server_arc_tunnel_ct_alert_title">Certificate issued to another key</string>
     <!-- %1$s is the tunnel host name of this phone -->
-    <string name="server_arc_tunnel_ct_alert_body">A public certificate for %1$s was issued to a key this device does not hold. Someone else could present it to your clients. Consider getting a new name.</string>
     <!-- Button: gets a new tunnel name -->
-    <string name="server_arc_tunnel_ct_alert_change_name">Change name</string>
     <!-- Button: hides the alert -->
-    <string name="server_arc_tunnel_ct_alert_dismiss">Dismiss</string>
     <!-- Title of the alert on the Server tab and of its notification -->
-    <string name="server_arc_tunnel_status_title">Free E2E tunnel service problem</string>
     <!-- %1$s is the state the tunnel status page reports, already translated (such as degraded or down), or in English when unknown -->
-    <string name="server_arc_tunnel_status_body">The tunnel service reports: %1$s.</string>
     <!-- %1$s is the state the tunnel status page reports, already translated (such as degraded or down), or in English when unknown; %2$s the affected parts of the service, in English -->
-    <string name="server_arc_tunnel_status_body_affected">The tunnel service reports: %1$s. Affected: %2$s.</string>
     <!-- On the Server tab alert and in its notification, after The tunnel service reports: the service works, but slower or with errors -->
-    <string name="arc_tunnel_state_degraded">degraded</string>
     <!-- On the Server tab alert and in its notification, after The tunnel service reports: the service does not work -->
-    <string name="arc_tunnel_state_downtime">down</string>
     <!-- On the Server tab alert and in its notification, after The tunnel service reports: the service is down for planned maintenance -->
-    <string name="arc_tunnel_state_maintenance">under maintenance</string>
     <!-- Button: opens the tunnel status page -->
-    <string name="server_arc_tunnel_status_action">View status</string>
 
     <!-- Server tab: card asking to turn off battery optimization -->
     <string name="battery_optimization_card_title">Keep the server running</string>
@@ -846,22 +828,13 @@
     <string name="remote_access_enabled_label">Enable Remote Access</string>
     <!-- The service that provides the tunnel -->
     <string name="remote_access_provider_label">Tunnel Provider</string>
-    <string name="remote_access_provider_cloudflare" translatable="false">Cloudflare</string>
     <!-- Description under the Cloudflare option of the tunnel provider -->
-    <string name="remote_access_provider_cloudflare_desc">No account required</string>
-    <string name="remote_access_provider_ngrok" translatable="false">ngrok</string>
     <!-- Description under the ngrok option of the tunnel provider -->
-    <string name="remote_access_provider_ngrok_desc">Account required</string>
     <!-- ngrok is a product name and Authtoken its term for an access key -->
-    <string name="remote_access_ngrok_authtoken_label">ngrok Authtoken</string>
     <!-- Settings, Tunnel: spoken by screen readers for the eye button that shows the ngrok authtoken; keep authtoken, the ngrok term -->
-    <string name="remote_access_ngrok_authtoken_show">Show authtoken</string>
     <!-- Settings, Tunnel: spoken by screen readers for the eye button that hides the ngrok authtoken; keep authtoken, the ngrok term -->
-    <string name="remote_access_ngrok_authtoken_hide">Hide authtoken</string>
     <!-- Settings, Tunnel: label of the field for the ngrok domain the phone is reached at -->
-    <string name="remote_access_ngrok_domain_label">Domain (optional)</string>
     <!-- Settings, Tunnel: hint inside the empty ngrok domain field -->
-    <string name="remote_access_ngrok_domain_hint">Leave empty for an auto-assigned domain</string>
     <!-- Status of the tunnel -->
     <string name="remote_access_status_disconnected">Disconnected</string>
     <!-- Status of the tunnel -->
@@ -873,90 +846,49 @@
     <!-- Label of the public address of the server in the Server tab's connection card -->
     <string name="remote_access_public_url_label">Public URL</string>
     <!-- Settings, Tunnel: label of the choice between a free Cloudflare tunnel and one of the user's Cloudflare account -->
-    <string name="remote_access_cloudflare_mode_label">Cloudflare Mode</string>
     <!-- Option: the free (no cost) Cloudflare tunnel -->
-    <string name="remote_access_cloudflare_mode_free">Free</string>
     <!-- Settings, Tunnel: description of the free Cloudflare option; the URL changes every time -->
-    <string name="remote_access_cloudflare_mode_free_desc">Random temporary URL, no account</string>
     <!-- Option: a Cloudflare tunnel created with a token from the user's account -->
-    <string name="remote_access_cloudflare_mode_token">With Token</string>
     <!-- Settings, Tunnel: description of the Cloudflare option that uses the user's account and a fixed hostname -->
-    <string name="remote_access_cloudflare_mode_token_desc">Static hostname via your Cloudflare account</string>
     <!-- Settings, Tunnel: label of the field for the token of the user's Cloudflare tunnel -->
-    <string name="remote_access_cloudflare_token_label">Cloudflare Tunnel Token</string>
     <!-- Settings, Tunnel: label of the field for extra command-line arguments passed to Cloudflare's tunnel program -->
-    <string name="remote_access_cloudflare_extra_args_label">Extra Arguments</string>
-    <string name="remote_access_cloudflare_extra_args_hint" translatable="false">--edge region1.v2.argotunnel.com:7844</string>
     <!-- The flag in parentheses is a command-line flag of cloudflared: keep it as is -->
-    <string name="remote_access_cloudflare_extra_args_help">Optional flags passed to cloudflared (e.g., specify --edge to bypass DNS issues)</string>
     <!-- Public Hostname and Service are field names in the Cloudflare dashboard: keep them in English -->
-    <string name="remote_access_cloudflare_service_url_help">In your Cloudflare dashboard, set this tunnel\'s Public Hostname → Service to:</string>
     <!-- Settings, Tunnel: spoken by screen readers for the button that copies the service URL to set in the Cloudflare dashboard -->
-    <string name="remote_access_cloudflare_service_url_copy">Copy service URL</string>
     <!-- Label of the copied address in the Android clipboard -->
-    <string name="remote_access_cloudflare_service_url_clip_label">Service URL</string>
     <!-- Settings, Tunnel: label of the field for the port on this phone the Cloudflare or ngrok tunnel forwards to -->
-    <string name="remote_access_tunnel_local_port_label">Tunnel local port</string>
     <!-- %1$s is an address such as http://localhost:8081 -->
-    <string name="remote_access_tunnel_local_port_hint">Cloudflare and ngrok forward to %1$s</string>
     <!-- Error under the tunnel local port field of Settings, Tunnel, and on the Server tab after Cannot start or Error:, in the server log after Server error: and in the Register with dialog; %1$d is the server port -->
-    <string name="tunnel_port_error_needs_own_listener">With HTTPS on, the tunnel needs a plain HTTP listener of its own: choose a tunnel port other than the server port (%1$d)</string>
     <!-- Server tab: warning in the connection card that the Cloudflare tunnel has no public hostname set in the Cloudflare dashboard -->
     <string name="remote_access_no_route_configured">No route configured</string>
     <!-- Server tab: spoken by screen readers for the warning icon next to a Cloudflare hostname that does not lead to this server -->
     <string name="remote_access_route_misconfigured">Route does not point to this server</string>
     <!-- Settings, Tunnel: name of the app's own tunnel option; E2E means end-to-end encrypted -->
-    <string name="remote_access_provider_arc_tunnel">Free E2E tunnel</string>
     <!-- Settings, Tunnel: description of the free E2E tunnel option; keep the certificate authority names as is -->
-    <string name="remote_access_provider_arc_tunnel_desc">End-to-end encrypted, no account. A public certificate (Let\'s Encrypt, Google Trust Services or ZeroSSL) is issued to this device, so the tunnel cannot read your traffic — unlike Cloudflare and ngrok, which see everything.</string>
     <!-- Settings, Tunnel: label of the field for the address of the free E2E tunnel service -->
-    <string name="remote_access_arc_tunnel_base_address_label">Tunnel service base address</string>
     <!-- arc-tunnel.io is a host name: keep it as is -->
-    <string name="remote_access_arc_tunnel_base_address_error">Enter a host name such as arc-tunnel.io</string>
     <!-- Certificate Transparency is the name of the public certificate logs -->
-    <string name="remote_access_arc_tunnel_ct_check_label">Certificate Transparency check</string>
     <!-- Settings, Tunnel: description under the switch of the certificate check of the free E2E tunnel -->
-    <string name="remote_access_arc_tunnel_ct_check_description">Looks up public certificate logs for your tunnel name and warns if a certificate was issued to another key</string>
     <!-- Settings, Tunnel: label of the field showing the public URL of the free E2E tunnel -->
-    <string name="remote_access_arc_tunnel_url_label">Public URL</string>
     <!-- Settings, Tunnel: link that opens the status page of the free E2E tunnel service -->
-    <string name="remote_access_arc_tunnel_status_link">Tunnel Status</string>
     <!-- Settings, Tunnel: switch that checks the status page of the free E2E tunnel service and alerts on problems -->
-    <string name="remote_access_arc_tunnel_status_check_label">Tunnel service status check</string>
     <!-- Server screen means the Server tab: use the same translation as the tab -->
-    <string name="remote_access_arc_tunnel_status_check_description">With the free E2E tunnel on, checks the public status page at most every 30 minutes while the server is running or the Server screen is open, and warns if the service reports a problem</string>
     <!-- Button: gets a new tunnel name (host name) for this phone -->
-    <string name="remote_access_arc_tunnel_url_refresh">Get a new name</string>
     <!-- Settings, Tunnel: button that sets up the free E2E tunnel for this phone -->
-    <string name="remote_access_arc_tunnel_set_up">Set up tunnel</string>
     <!-- Settings, Tunnel: shown in place of the public URL of the free E2E tunnel while it loads -->
-    <string name="remote_access_arc_tunnel_url_loading">Loading…</string>
     <!-- Settings, Tunnel: title of the dialog that asks to confirm setting up the free E2E tunnel -->
-    <string name="remote_access_arc_tunnel_enroll_dialog_title">Set up the free E2E tunnel?</string>
     <!-- Settings, Tunnel: text of the dialog that asks to confirm setting up the free E2E tunnel -->
-    <string name="remote_access_arc_tunnel_enroll_dialog_body">This device gets its own name and public certificate. It takes about 10–30 seconds on average.</string>
     <!-- Settings, Tunnel: confirm button of the dialogs that set up the free E2E tunnel and that give it a new name; goes ahead -->
-    <string name="remote_access_arc_tunnel_enroll_dialog_continue">Continue</string>
     <!-- Settings, Tunnel: cancel button of the dialogs that set up the free E2E tunnel and that give it a new name; changes nothing -->
-    <string name="remote_access_arc_tunnel_enroll_dialog_cancel">Cancel</string>
     <!-- Settings, Tunnel: title of the dialog that asks to confirm replacing the tunnel name (its public URL) with a new one -->
-    <string name="remote_access_arc_tunnel_rotate_dialog_title">Get a new name?</string>
     <!-- Settings, Tunnel: text of the dialog that asks to confirm replacing the tunnel name with a new one -->
-    <string name="remote_access_arc_tunnel_rotate_dialog_body">The current URL stops working and every client must be updated. New keys and a new certificate are created (10–30 seconds).</string>
     <!-- Settings, Tunnel: progress text while the free E2E tunnel is being set up -->
-    <string name="remote_access_arc_tunnel_enrolling">Setting up the tunnel…</string>
     <!-- %1$s is an error message, in English -->
-    <string name="remote_access_arc_tunnel_enroll_failed">Setup failed: %1$s</string>
     <!-- Settings, Tunnel and Server tab: button that tries again after setting up the free E2E tunnel or renewing its certificate failed -->
-    <string name="remote_access_arc_tunnel_retry">Retry</string>
     <!-- Settings, Tunnel, Server tab and a dialog over every screen: progress text while the certificate of the free E2E tunnel is renewed -->
-    <string name="remote_access_arc_tunnel_renewing">Renewing the tunnel certificate…</string>
     <!-- %1$s is an error message, in English -->
-    <string name="remote_access_arc_tunnel_renewal_failed">Certificate renewal failed: %1$s</string>
     <!-- Settings, Tunnel, Server tab and a dialog over every screen: button that stops the certificate renewal of the free E2E tunnel and the MCP Server with it -->
-    <string name="remote_access_arc_tunnel_renewal_cancel">Cancel and stop server</string>
     <!-- Settings, Tunnel: note shown when HTTPS is on and the free E2E tunnel is chosen -->
-    <string name="remote_access_https_note_arc_tunnel">HTTPS stays enabled for local clients; the free E2E tunnel uses its own certificate.</string>
 
     <!-- Server tab: the connection info card with the server address, its buttons, and the text Copy All and Share produce -->
     <string name="connection_info_title">Connection Info</string>
@@ -974,7 +906,6 @@
     <!-- A line of the text Copy All and Share produce; %1$s is the server address -->
     <string name="connection_text_url">URL: %1$s</string>
     <!-- A line of the text Copy All and Share produce; %1$s is the tunnel address -->
-    <string name="connection_text_tunnel">Tunnel: %1$s</string>
     <!-- A line of the text Copy All and Share produce; %1$s is the token -->
     <string name="connection_text_bearer_token">Bearer Token: %1$s</string>
 
@@ -1323,21 +1254,13 @@
     <!-- %1$s is a version number -->
     <string name="notification_update_available_body">Version %1$s is available — tap to view the release</string>
     <!-- Android Settings, Notifications: name of the category of alerts about the certificates of the free E2E tunnel -->
-    <string name="notification_channel_arc_tunnel_alert_name">Tunnel certificate alerts</string>
     <!-- Android Settings, Notifications: description of the Tunnel certificate alerts category -->
-    <string name="notification_channel_arc_tunnel_alert_description">Alert when a certificate for the free E2E tunnel name was issued to another key</string>
     <!-- Android Settings, Notifications: name of the category of alerts about the free E2E tunnel service -->
-    <string name="notification_channel_arc_tunnel_status_name">Tunnel service status</string>
     <!-- Android Settings, Notifications: description of the Tunnel service status category -->
-    <string name="notification_channel_arc_tunnel_status_description">Alert when the free E2E tunnel service reports a problem</string>
     <!-- Title of the notification shown when a certificate for the tunnel name was issued to another key -->
-    <string name="notification_arc_tunnel_ct_title">Tunnel certificate alert</string>
     <!-- %1$s is the tunnel host name of this phone -->
-    <string name="notification_arc_tunnel_ct_body">A certificate for %1$s was issued to another key — tap to review</string>
     <!-- Title of the notification shown while the free E2E tunnel is being set up -->
-    <string name="notification_arc_tunnel_enroll_title">Setting up the free E2E tunnel</string>
     <!-- Text of the notification shown while the free E2E tunnel is being set up -->
-    <string name="notification_arc_tunnel_enroll_body">Getting a name and a certificate for this device…</string>
 
     <!-- Update banner at the top of every tab, and the Updates section of the About tab -->
     <!-- Update banner at the top of every tab; %1$s is a version number -->
@@ -1368,90 +1291,48 @@
 
     <!-- Settings, Privacy Mode: hides personal data on screen from the AI provider, with an on-device detection model -->
     <!-- Settings tab: title of the Privacy Mode entry, and the title of that page -->
-    <string name="settings_privacy_title">Privacy Mode</string>
     <!-- Settings tab: subtitle of the Privacy Mode entry -->
-    <string name="settings_privacy_subtitle">Hide personal data from AI providers</string>
     <!-- Settings, Privacy Mode: the switch that turns Privacy Mode on -->
-    <string name="privacy_enable_label">Enable Privacy Mode</string>
     <!-- Settings, Privacy Mode: title of the dialog that asks to download the on-device detection model -->
-    <string name="privacy_consent_title">Download detection model?</string>
     <!-- Hugging Face and ai4privacy are names: keep them as they are -->
-    <string name="privacy_consent_message">Privacy Mode needs a ~154 MB detection model, downloaded once from Hugging Face (the open-source ai4privacy model) and verified by checksum. Continue?</string>
     <!-- Settings, Privacy Mode: button of the dialog that downloads the model and turns Privacy Mode on -->
-    <string name="privacy_consent_confirm">Download and enable</string>
     <!-- Settings, Privacy Mode: button of the dialog; downloads nothing and leaves Privacy Mode off -->
-    <string name="privacy_consent_cancel">Cancel</string>
     <!-- %1$d is a percentage and %% is the percent sign -->
-    <string name="privacy_download_progress">Downloading model… %1$d%%</string>
     <!-- Settings, Privacy Mode: progress text while the downloaded model is checked -->
-    <string name="privacy_download_verifying">Verifying download…</string>
     <!-- %1$s is why: in the user's language when it is the app's own reason, else the error as received, often in English -->
-    <string name="privacy_download_failed">Model download failed: %1$s</string>
     <!-- Inserted after Model download failed: on the Privacy Mode screen when the error said nothing more -->
-    <string name="privacy_download_no_detail">no details</string>
     <!-- Status of Privacy Mode -->
-    <string name="privacy_status_ready">Active — model loaded</string>
     <!-- Settings, Privacy Mode: status when only the pattern rules work and the categories of the model are off -->
-    <string name="privacy_status_deterministic">Active — pattern detection only (model categories disabled)</string>
     <!-- Status of Privacy Mode; %1$s is the reason: in the user's language when it is the app's own, else as received, often in English -->
-    <string name="privacy_status_unavailable">UNAVAILABLE: %1$s</string>
     <!-- Status of Privacy Mode -->
-    <string name="privacy_status_disabled">Disabled</string>
     <!-- %1$s is a number of seconds, such as 0.4 -->
-    <string name="privacy_benchmark_estimate">MCP tools will take about %1$s s longer on average (estimated for 100 on-screen elements)</string>
     <!-- Settings, Privacy Mode: progress text while the app measures how fast detection runs on this phone -->
-    <string name="privacy_benchmark_running">Measuring on-device performance… you can keep using the app or turn Privacy Mode off; the measurement finishes on its own</string>
     <!-- Settings, Privacy Mode: progress text while Privacy Mode is turning on -->
-    <string name="privacy_enable_preparing">Preparing Privacy Mode…</string>
     <!-- Settings, Privacy Mode: heading of the list of measured detection rates, one per category -->
-    <string name="privacy_detection_rates_header">Measured detection rates</string>
     <!-- Settings, Privacy Mode: text under the list of detection rates -->
-    <string name="privacy_detection_rates_caption">Share of personal data items detected per category, measured with the project\'s effectiveness benchmark on realistic UI-style content across 8 languages. Actual results vary with content and language.</string>
     <!-- Settings, Privacy Mode: heading of the list of the kinds of personal data hidden -->
-    <string name="privacy_categories_header">Protected categories</string>
     <!-- Settings, Privacy Mode: a kind of personal data hidden -->
-    <string name="privacy_category_credentials">Passwords &amp; credentials</string>
     <!-- Settings, Privacy Mode: a kind of personal data hidden; keep IBAN, the bank account number format -->
-    <string name="privacy_category_cards_iban">Payment cards &amp; IBANs</string>
     <!-- Settings, Privacy Mode: a kind of personal data hidden -->
-    <string name="privacy_category_emails">Email addresses</string>
     <!-- Settings, Privacy Mode: a kind of personal data hidden -->
-    <string name="privacy_category_phones">Phone numbers</string>
     <!-- Names of people -->
-    <string name="privacy_category_names">Names</string>
     <!-- Postal (street) addresses of people -->
-    <string name="privacy_category_addresses">Addresses</string>
     <!-- Settings, Privacy Mode: a kind of personal data hidden (identity cards, passports, tax numbers) -->
-    <string name="privacy_category_national_ids">National IDs &amp; documents</string>
     <!-- Header of two options: pseudonymize or fully redact the personal data -->
-    <string name="privacy_mode_header">Redaction style</string>
     <!-- Settings, Privacy Mode: option that replaces each personal data item with a placeholder that stays the same, so tools can still use it -->
-    <string name="privacy_mode_pseudonymize">Pseudonymize (consistent placeholders, tools keep working)</string>
     <!-- Settings, Privacy Mode: option that replaces each personal data item with a marker naming only its category -->
-    <string name="privacy_mode_redact">Fully redact</string>
     <!-- Settings, Privacy Mode: heading of the choice of how placeholders look -->
-    <string name="privacy_format_header">Placeholder format</string>
     <!-- EMAIL#a1b2c is an example of a placeholder: keep it as is -->
-    <string name="privacy_format_hashed">Consistent — the same value always keeps the same placeholder (EMAIL#a1b2c)</string>
     <!-- [EMAIL_1] is an example of a placeholder: keep it as is -->
-    <string name="privacy_format_numbered">Numbered — sequential per session ([EMAIL_1])</string>
     <!-- Settings, Privacy Mode: warning that detection can miss personal data -->
-    <string name="privacy_disclaimer">Detection is best-effort mitigation, not a guarantee. No detector catches all personal data; screenshots are masked only where flagged screen elements have bounds.</string>
     <!-- Settings, Privacy Mode: note that the shell tools are not covered by Privacy Mode -->
-    <string name="privacy_shell_not_covered">Shell tools are not covered: commands and their output pass through unchanged.</string>
     <!-- Settings, Privacy Mode: note on what the contacts tools return unchanged -->
-    <string name="privacy_contacts_disclosed">Contacts tools return event dates (such as birthdays) and contact photos unchanged. A contacts search finds the same contacts as with Privacy Mode off, so it can confirm a hidden value.</string>
     <!-- Settings, Privacy Mode: note on what the calls tools return unchanged -->
-    <string name="privacy_calls_disclosed">Calls tools return SIM names, carriers and the phone\'s own number unchanged.</string>
     <!-- Settings, Privacy Mode: note on what the calendar tools return unchanged -->
-    <string name="privacy_calendar_disclosed">Calendar tools return event times, repeat rules and calendar colors unchanged.</string>
 
     <!-- Server tab: a card suggesting Privacy Mode -->
-    <string name="privacy_card_title">Worried about personal data?</string>
     <!-- Server tab: button of the card suggesting Privacy Mode; opens Settings, Privacy Mode -->
-    <string name="privacy_card_action">Set up Privacy Mode</string>
     <!-- Button: hides the card -->
-    <string name="privacy_card_dismiss">Dismiss</string>
 
     <!-- Server tab: the "Register with" card, with one button per AI service (Claude, ChatGPT.com, Gemini) that adds this phone to that service, and the dialogs those buttons open -->
     <!-- Title of the card, followed by the buttons Claude, ChatGPT.com and Gemini -->
@@ -1464,7 +1345,6 @@
     <!-- Server tab: hint in the Register with card when no tunnel is on; keep Claude, ChatGPT and Gemini as is -->
     <string name="register_card_no_tunnel">Enable a tunnel first. Claude, ChatGPT and Gemini reach this device through its public URL.</string>
     <!-- Server tab: hint in the Register with card when the tunnel has no working public URL -->
-    <string name="register_card_tunnel_failed">The tunnel has no working public URL. Check the tunnel status below.</string>
     <!-- Shown after a tap on the Claude button, which copied the server URL -->
     <string name="register_claude_steps">URL copied.</string>
     <!-- + is a button on the ChatGPT page; keep its menu item Add custom MCP server in English, as written -->
@@ -1502,7 +1382,6 @@
     <!-- Server tab, Register with: error in the dialog when the accessibility service of the app is off -->
     <string name="register_failed_accessibility">Turn on the accessibility service first. The server cannot start without it.</string>
     <!-- Server screen means the Server tab: use the same translation as the tab -->
-    <string name="register_failed_tunnel">The tunnel has no working public URL. Check the tunnel status on the Server screen.</string>
     <!-- %1$s is why: in the user's language when it is the app's own, such as a setting's problem, else as received, often in English -->
     <string name="register_failed_server">The server could not start: %1$s</string>
 
@@ -1634,15 +1513,10 @@
     <!-- Server log entry; %1$s is the parameter's technical name and %2$s the tool's technical id, inserted as is -->
     <string name="log_tool_param_enabled">Parameter \'%1$s\' of tool \'%2$s\' enabled</string>
     <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
-    <string name="log_subject_privacy_mode">Privacy mode</string>
     <!-- Server log entry; %1$s is the category's technical name, inserted as is -->
-    <string name="log_privacy_category_disabled">Privacy category \'%1$s\' disabled</string>
     <!-- Server log entry; %1$s is the category's technical name, inserted as is -->
-    <string name="log_privacy_category_enabled">Privacy category \'%1$s\' enabled</string>
     <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is -->
-    <string name="log_privacy_redaction_mode_changed">Privacy redaction mode changed %1$s → %2$s</string>
     <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is -->
-    <string name="log_privacy_placeholder_format_changed">Privacy placeholder format changed %1$s → %2$s</string>
     <!-- Server log entry; Setting name -->
     <string name="log_subject_oauth" translatable="false">OAuth</string>
     <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
@@ -1658,7 +1532,6 @@
     <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is -->
     <string name="log_specific_bind_address_changed">Specific bind address changed \'%1$s\' → \'%2$s\'</string>
     <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is -->
-    <string name="log_tunnel_local_port_changed">Tunnel local port changed %1$s → %2$s</string>
     <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
     <string name="log_subject_auto_start">Auto-start on boot</string>
     <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
@@ -1672,19 +1545,12 @@
     <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is -->
     <string name="log_certificate_hostname_changed">Certificate hostname changed %1$s → %2$s</string>
     <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
-    <string name="log_subject_tunnel">Remote access tunnel</string>
     <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is -->
-    <string name="log_tunnel_provider_changed">Tunnel provider changed %1$s → %2$s</string>
     <!-- Server log entry; ngrok is a product name -->
-    <string name="log_ngrok_authtoken_changed">ngrok authtoken changed</string>
     <!-- Server log entry; ngrok is a product name; %1$s is the old value and %2$s the new one, both inserted as is -->
-    <string name="log_ngrok_domain_changed">ngrok domain changed %1$s → %2$s</string>
     <!-- Server log entry; Cloudflare is a product name; %1$s is the old value and %2$s the new one, both inserted as is -->
-    <string name="log_cloudflare_tunnel_mode_changed">Cloudflare tunnel mode changed %1$s → %2$s</string>
     <!-- Server log entry; Cloudflare is a product name -->
-    <string name="log_cloudflare_tunnel_token_changed">Cloudflare tunnel token changed</string>
     <!-- Server log entry; Cloudflare is a product name; %1$s is the old value and %2$s the new one, both inserted as is -->
-    <string name="log_cloudflare_tunnel_extra_args_changed">Cloudflare tunnel extra arguments changed %1$s → %2$s</string>
     <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is; MB is megabytes -->
     <string name="log_file_size_limit_changed">File size limit changed %1$s → %2$s MB</string>
     <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is; s is seconds -->
@@ -1752,11 +1618,8 @@
         <item quantity="other">%1$d networks</item>
     </plurals>
     <!-- Server log entry; E2E means end-to-end encrypted; %1$s is the old address and %2$s the new one -->
-    <string name="log_arc_tunnel_base_address_changed">Free E2E tunnel base address changed %1$s → %2$s</string>
     <!-- Server log entry; E2E means end-to-end encrypted; Setting name, inserted in the enabled or disabled entry -->
-    <string name="log_subject_arc_tunnel_ct_check">Free E2E tunnel certificate check</string>
     <!-- Server log entry; E2E means end-to-end encrypted; Setting name, inserted in the enabled or disabled entry -->
-    <string name="log_subject_arc_tunnel_status_check">Free E2E tunnel status check</string>
     <!-- Server log entry; Settings change; %1$s is the name of a setting (its own string), so write it to read correctly whatever the name, for example as Name: allowed -->
     <string name="log_setting_allowed">%1$s allowed</string>
     <!-- Server log entry; Settings change; %1$s is the name of a setting (its own string), so write it to read correctly whatever the name, for example as Name: not allowed -->
@@ -1786,15 +1649,10 @@
     <!-- Server log entry; Setting name, inserted in the blocked or allowed entry -->
     <string name="log_subject_local_network_downloads">Downloads from local network addresses</string>
     <!-- Why Privacy Mode is unavailable, inserted after UNAVAILABLE: on the Privacy Mode screen and in the server log -->
-    <string name="privacy_reason_model_not_downloaded">detection model not downloaded</string>
     <!-- Why Privacy Mode is unavailable, inserted after UNAVAILABLE: on the Privacy Mode screen and in the server log -->
-    <string name="privacy_reason_model_failed_to_load">detection model failed to load</string>
     <!-- Why Privacy Mode is unavailable, inserted after UNAVAILABLE: on the Privacy Mode screen, and after Model download failed: -->
-    <string name="privacy_reason_model_download_failed">model download failed</string>
     <!-- Why the Privacy Mode model download failed, inserted after Model download failed: and UNAVAILABLE: on the Privacy Mode screen; %1$s is a file name -->
-    <string name="privacy_reason_checksum_mismatch">checksum mismatch for %1$s</string>
     <!-- Why the Privacy Mode model download failed, inserted after Model download failed: and UNAVAILABLE: on the Privacy Mode screen; %1$s is a file name -->
-    <string name="privacy_reason_save_failed">%1$s could not be saved</string>
     <!-- Server log entry -->
     <string name="log_server_starting">Server starting</string>
     <!-- Server log entry; %1$s:%2$s is the address and port the server listens on, inserted as is -->
@@ -1806,21 +1664,13 @@
     <!-- Server log entry; %1$s is the error: in the user's language when it is the app's own, such as a setting's problem, else as received, often in English -->
     <string name="log_server_error">Server error: %1$s</string>
     <!-- Server log entry; The on-device detection model is in use -->
-    <string name="log_privacy_ready_model">Privacy mode ready (model)</string>
     <!-- Server log entry; Only the rule-based detectors are in use, no model -->
-    <string name="log_privacy_ready_deterministic">Privacy mode ready (deterministic only)</string>
     <!-- Server log entry; %1$s is the reason; data-returning tools are the AI agent's tools that return data from the phone -->
-    <string name="log_privacy_unavailable">Privacy mode UNAVAILABLE: %1$s — data-returning tools are blocked</string>
     <!-- Server log entry -->
-    <string name="log_privacy_disabled">Privacy mode disabled</string>
     <!-- Server log entry -->
-    <string name="log_tunnel_connecting">Tunnel connecting…</string>
     <!-- Server log entry; %1$s is the tunnel's public address or addresses -->
-    <string name="log_tunnel_connected">Tunnel connected: %1$s</string>
     <!-- Server log entry; %1$s is the error as received from the tunnel provider, often in English -->
-    <string name="log_tunnel_error">Tunnel error: %1$s</string>
     <!-- Server log entry -->
-    <string name="log_tunnel_stopped">Tunnel stopped</string>
     <!-- Server log entry; %1$s is the URL events are sent to -->
     <string name="log_channel_started">Event channel started (endpoint: %1$s)</string>
     <!-- Server log entry -->
@@ -1941,32 +1791,21 @@
     <!-- Server log entry; %1$s is the AI client's name -->
     <string name="log_oauth_client_revoked">OAuth client revoked: %1$s</string>
     <!-- Server log entry; E2E means end-to-end encrypted -->
-    <string name="log_arc_tunnel_cert_renewed_installed">Free E2E tunnel certificate renewed and installed</string>
     <!-- Server log entry; E2E means end-to-end encrypted; %1$s is the error as received, often in English -->
-    <string name="log_arc_tunnel_renewal_failed">Free E2E tunnel renewal failed: %1$s</string>
     <!-- Server log entry; E2E means end-to-end encrypted -->
-    <string name="log_arc_tunnel_renewed_at_start">Free E2E tunnel certificate renewed at start</string>
     <!-- Server log entry; E2E means end-to-end encrypted; %1$s is the error as received, often in English -->
-    <string name="log_arc_tunnel_cert_renewal_failed">Free E2E tunnel certificate renewal failed: %1$s</string>
     <!-- Server log entry; E2E means end-to-end encrypted; %1$s is the error, often as received in English -->
-    <string name="log_arc_tunnel_chain_check_failed">Free E2E tunnel certificate chain check failed, starting with the current certificate: %1$s</string>
     <!-- Server log entry; why a certificate check failed, inserted after the colon of the chain check failed entry; %1$d is a number of seconds -->
     <plurals name="log_arc_tunnel_no_certificate">
         <item quantity="one">no certificate within %1$d s</item>
         <item quantity="other">no certificate within %1$d s</item>
     </plurals>
     <!-- Server log entry; E2E means end-to-end encrypted -->
-    <string name="log_arc_tunnel_chain_complete">Free E2E tunnel certificate chain checked: complete</string>
     <!-- Server log entry; E2E means end-to-end encrypted -->
-    <string name="log_arc_tunnel_chain_incomplete_renewing">Free E2E tunnel certificate chain is incomplete: renewing the certificate</string>
     <!-- Server log entry; E2E means end-to-end encrypted -->
-    <string name="log_arc_tunnel_chain_renewed">Free E2E tunnel certificate renewed to replace the incomplete chain</string>
     <!-- Server log entry; E2E means end-to-end encrypted; %1$s is the tunnel's public address -->
-    <string name="log_arc_tunnel_enrolled">Free E2E tunnel enrolled: %1$s</string>
     <!-- Server log entry; E2E means end-to-end encrypted; %1$s is the error as received, often in English -->
-    <string name="log_arc_tunnel_enrollment_failed">Free E2E tunnel enrollment failed: %1$s</string>
     <!-- Server log entry; E2E means end-to-end encrypted; %1$s is the error as received, often in English -->
-    <string name="log_arc_tunnel_cert_not_saved">Free E2E tunnel certificate renewed but could not be saved, in use until the next start: %1$s</string>
     <!-- Server log entry; E2E means end-to-end encrypted; %1$d is how many certificates the chain has; intermediates are intermediate certificates -->
     <plurals name="log_arc_tunnel_chain_incomplete_issued">
         <item quantity="one">Free E2E tunnel certificate chain is incomplete (%1$d certificate): clients that do not fetch intermediates may refuse it until the next renewal</item>

@@ -95,7 +95,6 @@ private fun FailedDialog(
     val message =
         when (val failure = failed.failure) {
             RegisterFailure.AccessibilityOff -> stringResource(R.string.register_failed_accessibility)
-            RegisterFailure.TunnelFailed -> stringResource(R.string.register_failed_tunnel)
             is RegisterFailure.ServerFailed -> uiText(R.string.register_failed_server, failure.text).resolve()
         }
     AlertDialog(

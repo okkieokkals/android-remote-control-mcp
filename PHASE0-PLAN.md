@@ -1,6 +1,6 @@
-# Phase 0 plan (do not apply in this job)
+# Phase 0 plan
 
-Plan only. Nothing in this list has been deleted. The rebrand (`io.github.okkieokkals.switchboard`, label Switchboard, namespace unchanged) is separate and already applied.
+Applied in job 0b. The list below is the plan from job 0a. The decisions that were open are recorded under [Applied](#applied). The rebrand (`io.github.okkieokkals.switchboard`, label Switchboard, namespace unchanged) is separate and was already applied before this deletion.
 
 Goal: remove cloud-tunnel providers (ngrok, cloudflared, arc-tunnel) and the on-device privacy **model** (ONNX download, tokenizer, NER inference). Keep the core path: `McpServerService`, Ktor `/mcp`, bearer auth, `McpAccessibilityService`, screenshot capture, UI tree, `NodeActionTools` / `TouchActionTools`, and the ADB config receiver.
 
@@ -372,3 +372,17 @@ String keys to delete **together in every locale** once the UI is gone (translat
 - `RUN_ACTION`, `SafetyGateManager`, `TriggerSystem`, `DualLaneDispatcher`, `PhoneControlTools` — SPEC is truncated; do not invent them.
 - Bearer token, OAuth enablement, Ktor server, accessibility service, screenshot service, touch tools.
 - OkHttp / Ktor client artifacts.
+
+## Applied
+
+`:privacy` decision: pass-through seam. The whole `:privacy` and `:privacy-benchmark` modules are deleted (detectors were tied to the NER engine). `PrivacyToolGate` and `PlaceholderSubstitutor` stay in the app module as identity implementations: every method returns its input and `substituteStrict` does not refuse. `ProcessedTree` and `PiiCategory` moved with them so tool signatures still compile. Phase 1's `SafetyGateManager` replaces this seam. Compile stubs that are not persisted and not user-toggleable: `PrivacyModeConfig` (default `enabled = false`), `RedactionMode`, `PlaceholderFormat`, `PrivacyModeStatus`, `PrivacyModeManager`, `PseudonymStore`.
+
+Kept because they are not tunnel-only:
+
+- `public_url_override` — OAuth metadata, share links, the register card, and `AdbConfigHandler`.
+- `Call.awaitCancellable` in `mcp/oauth/CancellableOkHttp.kt` — the OAuth HTTP fetcher. `ArcTunnelHttp` is deleted.
+- `ClientIpSource` — socket peer only. Tunnel client types and header trust are gone. `of(config)` is always `SOCKET_PEER`.
+
+`AccessibilityData` and `DispatcherQualifiers` lived only in `:privacy` and are restored under the app module. They are core types, not the model.
+
+`ring` left `THIRD_PARTY_LICENSES.md` with the ngrok crate table. It is not bundled. Google Play services and DB-IP stay.

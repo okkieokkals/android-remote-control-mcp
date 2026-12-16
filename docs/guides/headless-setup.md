@@ -137,17 +137,6 @@ adb shell am broadcast \
   --ez https_enabled false \
   --es certificate_source "AUTO_GENERATED" \
   --es certificate_hostname "mcp.local" \
-  --ez tunnel_enabled true \
-  --es tunnel_provider "android-remote-control-mcp-tunneld" \
-  --es arc_tunnel_base_address "arc-tunnel.io" \
-  --ez arc_tunnel_ct_check_enabled true \
-  --ez arc_tunnel_status_check_enabled true \
-  --es cloudflare_tunnel_mode "TOKEN" \
-  --es cloudflare_tunnel_token "your-cloudflare-tunnel-token" \
-  --es cloudflare_tunnel_extra_args "--edge region1.v2.argotunnel.com:7844" \
-  --es ngrok_authtoken "your-ngrok-token" \
-  --es ngrok_domain "your-domain.ngrok-free.app" \
-  --ei tunnel_local_port 61200 \
   --ei file_size_limit_mb 50 \
   --ez allow_http_downloads false \
   --ez allow_unverified_https_certs false \
@@ -174,18 +163,6 @@ Authentication is controlled by `--ez bearer_token_enabled <bool>` and `--ez oau
 | `https_enabled` | boolean | Turns HTTPS on |
 | `certificate_source` | string | `AUTO_GENERATED` or `CUSTOM` |
 | `certificate_hostname` | string | The hostname of the generated certificate |
-| `tunnel_enabled` | boolean | Turns the tunnel on |
-| `tunnel_provider` | string | `android-remote-control-mcp-tunneld` for the free tunnel, `CLOUDFLARE` or `NGROK` |
-| `arc_tunnel_base_address` | string | The base address of the free tunnel service, `arc-tunnel.io` by default, from which the `enroll.`, `connect.` and `d.` hosts derive |
-| `arc_tunnel_ct_check_enabled` | boolean | The Certificate Transparency check of the free tunnel, on by default |
-| `arc_tunnel_status_check_enabled` | boolean | The status check of the free tunnel service, on by default |
-| `arc_tunnel_enroll` | boolean | `true` enrolls the free tunnel, or resumes a failed certificate issuance, with the settings of the same broadcast, while the app is visible and the server is stopped |
-| `cloudflare_tunnel_mode` | string | `FREE` for a Quick Tunnel with a random address, or `TOKEN` for a named tunnel with a fixed hostname |
-| `cloudflare_tunnel_token` | string | The token of the named tunnel, used in `TOKEN` mode |
-| `cloudflare_tunnel_extra_args` | string | Extra arguments for cloudflared, such as `--edge region1.v2.argotunnel.com:7844` |
-| `ngrok_authtoken` | string | The ngrok authentication token |
-| `ngrok_domain` | string | An ngrok custom domain, optional |
-| `tunnel_local_port` | int | The port Cloudflare and ngrok forward to on the phone, from 1 to 65535 |
 | `file_size_limit_mb` | int | The file size limit, from 1 to 500 |
 | `allow_http_downloads` | boolean | Allows plain HTTP downloads |
 | `allow_unverified_https_certs` | boolean | Allows HTTPS certificates that cannot be verified for downloads |
@@ -220,15 +197,3 @@ adb shell am start \
   -n <app-id>/com.danielealbano.androidremotecontrolmcp.services.mcp.AdbServiceTrampolineActivity \
   --es action start
 ```
-
-## Enroll the free tunnel
-
-Enrolling, which gets the phone its name and its certificate, runs in a short foreground service, so from a computer it goes through the same trampoline activity, with the server stopped, and the same command also resumes a certificate issuance that failed.
-
-```bash
-adb shell am start \
-  -n <app-id>/com.danielealbano.androidremotecontrolmcp.services.mcp.AdbServiceTrampolineActivity \
-  --es action enroll-tunnel
-```
-
-The `arc_tunnel_enroll` extra of the broadcast does the same while the app is visible, while from the background Android 12 and later refuse to start the foreground service and the app reports that the background start was refused.

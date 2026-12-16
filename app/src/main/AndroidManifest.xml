@@ -130,12 +130,6 @@
                 android:value="MCP server providing remote device control" />
         </service>
 
-        <!-- Free E2E tunnel enrollment (short-lived foreground service, see ArcTunnelEnrollService) -->
-        <service
-            android:name=".services.tunnel.arctunnel.ArcTunnelEnrollService"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
-
         <!-- Accessibility Service -->
         <service
             android:name=".services.accessibility.McpAccessibilityService"

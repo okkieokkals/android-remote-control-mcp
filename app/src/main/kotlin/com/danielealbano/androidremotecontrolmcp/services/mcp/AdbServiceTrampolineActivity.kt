@@ -4,16 +4,14 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelEnrollService
 
 /**
- * Invisible trampoline [Activity] that starts or stops [McpServerService], or starts the free E2E tunnel
- * enrollment ([ArcTunnelEnrollService]), from ADB when the app is in the background.
+ * Invisible trampoline [Activity] that starts or stops [McpServerService] from ADB when the app is in the background.
  *
  * On Android 12+ (API 31+), apps cannot call [android.content.Context.startForegroundService]
  * from the background. Using `am start` to launch an Activity gives the app a foreground
  * exemption, allowing it to start the foreground service. This Activity renders no UI
- * (uses `Theme.NoDisplay`), performs the service start/stop or the enrollment start in [onCreate], and calls
+ * (uses `Theme.NoDisplay`), performs the service start/stop in [onCreate], and calls
  * [finish] immediately.
  *
  * For configuration-only changes (no service start/stop), use [AdbConfigReceiver] instead
@@ -36,11 +34,6 @@ import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTu
  * adb shell am start \
  *   -n <app-id>/com.danielealbano.androidremotecontrolmcp.services.mcp.AdbServiceTrampolineActivity \
  *   --es action stop
- *
- * # Enroll the free E2E tunnel (or resume a failed certificate issuance) with the saved settings
- * adb shell am start \
- *   -n <app-id>/com.danielealbano.androidremotecontrolmcp.services.mcp.AdbServiceTrampolineActivity \
- *   --es action enroll-tunnel
  * ```
  *
  * Where `<app-id>` is:
@@ -76,17 +69,8 @@ class AdbServiceTrampolineActivity : Activity() {
                 startForegroundService(serviceIntent)
             }
 
-            ACTION_VALUE_ENROLL_TUNNEL -> {
-                if (isServerActive(McpServerService.serverStatus.value)) {
-                    Log.w(TAG, "enroll-tunnel ignored: stop the MCP server first")
-                } else {
-                    Log.i(TAG, "Starting ArcTunnelEnrollService via trampoline")
-                    ArcTunnelEnrollService.start(this, env = null, rotate = false)
-                }
-            }
-
             else -> {
-                Log.w(TAG, "Unknown or missing action: '$action' (expected 'start', 'stop' or 'enroll-tunnel')")
+                Log.w(TAG, "Unknown or missing action: '$action' (expected 'start' or 'stop')")
             }
         }
     }
@@ -96,6 +80,5 @@ class AdbServiceTrampolineActivity : Activity() {
         internal const val EXTRA_ACTION = "action"
         internal const val ACTION_VALUE_START = "start"
         internal const val ACTION_VALUE_STOP = "stop"
-        internal const val ACTION_VALUE_ENROLL_TUNNEL = "enroll-tunnel"
     }
 }

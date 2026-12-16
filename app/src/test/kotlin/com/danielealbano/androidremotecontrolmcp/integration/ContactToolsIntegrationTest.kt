@@ -182,7 +182,7 @@ class ContactToolsIntegrationTest {
                         .fields["number"],
                 )
 
-                val refused =
+                val literal =
                     client.callTool(
                         name = "android_create_contact",
                         arguments =
@@ -192,10 +192,8 @@ class ContactToolsIntegrationTest {
                                 putJsonArray("emails") { addJsonObject { put("address", "[REDACTED:EMAIL]") } }
                             },
                     )
-                assertEquals(true, refused.isError)
-                val refusal = textOf(refused)
-                assertTrue(refusal.contains("name.given, emails[0].address: unknown placeholder"), refusal)
-                coVerify(exactly = 1) { deps.contactsManager.createContact(any(), any()) }
+                assertNotEquals(true, literal.isError, textOf(literal))
+                coVerify(exactly = 2) { deps.contactsManager.createContact(any(), any()) }
             }
         }
 

@@ -3,7 +3,6 @@ package com.danielealbano.androidremotecontrolmcp.mcp
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
-import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthServerDeps
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
 import com.danielealbano.androidremotecontrolmcp.utils.NetworkUtils
@@ -52,23 +51,19 @@ class McpServerListenersTest {
     }
 
     private fun start(
-        localhostTunnelPort: Int?,
         https: Boolean = false,
         oauth: Boolean = false,
-        tunnel: TunnelProviderType? = null,
         network: Boolean = false,
     ): McpServer {
-        val created = newServer(localhostTunnelPort, https, oauth = oauth, tunnel = tunnel, network = network)
+        val created = newServer(https, oauth = oauth, network = network)
         created.start()
         return created
     }
 
     private fun newServer(
-        localhostTunnelPort: Int?,
         https: Boolean = false,
         specificAddress: String? = null,
         oauth: Boolean = false,
-        tunnel: TunnelProviderType? = null,
         network: Boolean = false,
     ): McpServer {
         val config =
@@ -85,8 +80,6 @@ class McpServerListenersTest {
                 bearerTokenEnabled = true,
                 oauthEnabled = oauth,
                 httpsEnabled = https,
-                tunnelEnabled = tunnel != null,
-                tunnelProvider = tunnel ?: TunnelProviderType.ARC_TUNNEL,
             )
         return McpServer(
             config,
@@ -103,123 +96,38 @@ class McpServerListenersTest {
             ),
             serverLog,
             InFlightToolCalls(),
-            localhostTunnelPort,
         ).also { server = it }
     }
 
     @Test
-    fun `the tunnel listener serves the same application with the same authentication`() {
-        start(localhostTunnelPort = tunnelPort)
-
-        for (port in listOf(mainPort, tunnelPort)) {
-            assertEquals(HTTP_OK, status(client, "http://$LOOPBACK:$port/health"), "port $port")
-            assertEquals(HTTP_UNAUTHORIZED, status(client, "http://$LOOPBACK:$port/mcp"), "port $port")
-            // Authenticated, the request reaches the MCP route, which serves POST only
-            assertEquals(
-                HTTP_METHOD_NOT_ALLOWED,
-                status(client, "http://$LOOPBACK:$port/mcp", "Bearer $TOKEN"),
-                "port $port",
-            )
-        }
-    }
-
-    @Test
-    fun `an HTTPS main listener and a plain HTTP tunnel listener run together`() {
-        start(localhostTunnelPort = tunnelPort, https = true)
-        val trusting = HandshakeCertificates.Builder().addTrustedCertificate(held.certificate).build()
-        val builder = client.newBuilder().sslSocketFactory(trusting.sslSocketFactory(), trusting.trustManager)
-        val httpsClient = builder.build()
-
-        assertEquals(HTTP_OK, status(httpsClient, "https://$LOOPBACK:$mainPort/health"))
-        assertEquals(HTTP_OK, status(client, "http://$LOOPBACK:$tunnelPort/health"))
-        assertEquals(HTTP_UNAUTHORIZED, status(client, "http://$LOOPBACK:$tunnelPort/mcp"))
-    }
-
-    @Test
-    fun `a main listener on another address and the tunnel listener share the port`() {
-        // The IPv6 loopback: another address of the loopback interface, on every platform
-        newServer(localhostTunnelPort = mainPort, specificAddress = IPV6_LOOPBACK).start()
-
-        assertEquals(HTTP_OK, status(client, "http://[$IPV6_LOOPBACK]:$mainPort/health"))
-        assertEquals(HTTP_OK, status(client, "http://$LOOPBACK:$mainPort/health"))
-    }
-
-    @Test
-    fun `without a tunnel listener only the main port listens`() {
-        start(localhostTunnelPort = null)
+    fun `the main listener serves health and requires a bearer token on mcp`() {
+        start()
 
         assertEquals(HTTP_OK, status(client, "http://$LOOPBACK:$mainPort/health"))
-        assertTrue(NetworkUtils.isPortAvailable(tunnelPort, LOOPBACK))
-    }
-
-    @Test
-    fun `a taken tunnel port fails the start naming it, before anything listens`() {
-        ServerSocket(tunnelPort, BACKLOG, InetAddress.getByName(LOOPBACK)).use {
-            val error = assertThrows<IllegalStateException> { start(localhostTunnelPort = tunnelPort) }
-
-            assertTrue(error.message!!.startsWith("Cannot listen on $LOOPBACK:$tunnelPort: "), error.message)
-            assertFalse(server!!.isRunning())
-            assertTrue(NetworkUtils.isPortAvailable(mainPort, LOOPBACK))
-        }
-    }
-
-    @Test
-    fun `a tunnel port taken once the main listener started fails the start and stops the main listener`() {
-        val taken = mutableListOf<ServerSocket>()
-        val mcpServer = newServer(localhostTunnelPort = tunnelPort)
-        // Taken between the bind probes and the start of the listeners
-        mcpServer.afterBindProbes = { taken += ServerSocket(tunnelPort, BACKLOG, InetAddress.getByName(LOOPBACK)) }
-
-        try {
-            val error = assertThrows<IllegalStateException> { mcpServer.start() }
-
-            assertTrue(error.message!!.startsWith("Cannot listen on $LOOPBACK:$tunnelPort: "), error.message)
-            assertFalse(mcpServer.isRunning())
-            assertTrue(NetworkUtils.isPortAvailable(mainPort, LOOPBACK))
-        } finally {
-            taken.forEach { it.close() }
-        }
-    }
-
-    @Test
-    fun `a main port taken between the probe and the bind fails the start naming it`() {
-        val taken = mutableListOf<ServerSocket>()
-        val mcpServer = newServer(localhostTunnelPort = tunnelPort)
-        mcpServer.afterBindProbes = { taken += ServerSocket(mainPort, BACKLOG, InetAddress.getByName(LOOPBACK)) }
-
-        try {
-            val error = assertThrows<IllegalStateException> { mcpServer.start() }
-
-            assertTrue(error.message!!.startsWith("Cannot listen on $LOOPBACK:$mainPort: "), error.message)
-            assertFalse(mcpServer.isRunning())
-            assertTrue(NetworkUtils.isPortAvailable(tunnelPort, LOOPBACK))
-        } finally {
-            taken.forEach { it.close() }
-        }
+        assertEquals(HTTP_UNAUTHORIZED, status(client, "http://$LOOPBACK:$mainPort/mcp"))
+        assertEquals(HTTP_METHOD_NOT_ALLOWED, status(client, "http://$LOOPBACK:$mainPort/mcp", "Bearer $TOKEN"))
     }
 
     @Test
     fun `a taken main port fails the start naming it`() {
         ServerSocket(mainPort, BACKLOG, InetAddress.getByName(LOOPBACK)).use {
-            val error = assertThrows<IllegalStateException> { start(localhostTunnelPort = tunnelPort) }
+            val error = assertThrows<IllegalStateException> { start() }
 
             assertTrue(error.message!!.startsWith("Cannot listen on $LOOPBACK:$mainPort: "), error.message)
-            assertTrue(NetworkUtils.isPortAvailable(tunnelPort, LOOPBACK))
         }
     }
 
     @Test
-    fun `stop closes the tunnel listener too`() {
-        start(localhostTunnelPort = tunnelPort).stop(0, STOP_TIMEOUT_MS)
+    fun `stop closes the listener`() {
+        start().stop(0, STOP_TIMEOUT_MS)
 
         assertTrue(NetworkUtils.isPortAvailable(mainPort, LOOPBACK))
-        assertTrue(NetworkUtils.isPortAvailable(tunnelPort, LOOPBACK))
     }
 
     /** A router forwarding public port 443 to the phone's HTTPS port: the client names no port. */
     @Test
     fun `an HTTPS main listener gives URLs with no port to a host with no port, on both HTTP versions`() {
-        start(localhostTunnelPort = null, https = true, oauth = true)
+        start(https = true, oauth = true)
 
         for (protocol in listOf(Protocol.HTTP_2, Protocol.HTTP_1_1)) {
             val metadata = httpsMetadata(protocol, PUBLIC_HOST)
@@ -231,7 +139,7 @@ class McpServerListenersTest {
     /** A client connecting directly names the port, here the listener's own, and needs it back. */
     @Test
     fun `an HTTPS main listener keeps a port the client names, on both HTTP versions`() {
-        start(localhostTunnelPort = null, https = true, oauth = true)
+        start(https = true, oauth = true)
 
         for (protocol in listOf(Protocol.HTTP_2, Protocol.HTTP_1_1)) {
             val metadata = httpsMetadata(protocol, "$LAN_ADDRESS:$mainPort")
@@ -244,78 +152,12 @@ class McpServerListenersTest {
     }
 
     @Test
-    fun `behind Cloudflare the logged address is CF-Connecting-IP`() {
-        start(localhostTunnelPort = null, tunnel = TunnelProviderType.CLOUDFLARE)
-
-        failAuthenticationWithSpoofedHeaders("http://$LOOPBACK:$mainPort/mcp", client)
-
-        assertEquals("Authentication failed from $SPOOFED_CF", lastAuthFailure())
-    }
-
-    @Test
-    fun `behind ngrok the logged address is the last X-Forwarded-For value`() {
-        start(localhostTunnelPort = null, tunnel = TunnelProviderType.NGROK)
-
-        failAuthenticationWithSpoofedHeaders("http://$LOOPBACK:$mainPort/mcp", client)
-
-        assertEquals("Authentication failed from $NGROK_ADDED", lastAuthFailure())
-    }
-
-    @Test
     fun `with no tunnel the logged address is the socket peer`() {
-        start(localhostTunnelPort = null)
+        start()
 
         failAuthenticationWithSpoofedHeaders("http://$LOOPBACK:$mainPort/mcp", client)
 
         assertEquals("Authentication failed from $LOOPBACK", lastAuthFailure())
-    }
-
-    @Test
-    fun `the free tunnel selected does not make the main listener trust a header`() {
-        start(localhostTunnelPort = null, tunnel = TunnelProviderType.ARC_TUNNEL)
-
-        failAuthenticationWithSpoofedHeaders("http://$LOOPBACK:$mainPort/mcp", client)
-
-        assertEquals("Authentication failed from $LOOPBACK", lastAuthFailure())
-    }
-
-    @Test
-    fun `an HTTPS main listener trusts no header, as no tunnel forwards to it`() {
-        start(localhostTunnelPort = tunnelPort, https = true, tunnel = TunnelProviderType.CLOUDFLARE)
-        val trusting = HandshakeCertificates.Builder().addTrustedCertificate(held.certificate).build()
-        val httpsClient =
-            client.newBuilder().sslSocketFactory(trusting.sslSocketFactory(), trusting.trustManager)
-
-        for (protocol in listOf(Protocol.HTTP_2, Protocol.HTTP_1_1)) {
-            val pinned = httpsClient.protocols(listOf(protocol, Protocol.HTTP_1_1).distinct()).build()
-            failAuthenticationWithSpoofedHeaders("https://$LOOPBACK:$mainPort/mcp", pinned, protocol)
-            assertEquals("Authentication failed from $LOOPBACK", lastAuthFailure(), "$protocol")
-        }
-
-        failAuthenticationWithSpoofedHeaders("http://$LOOPBACK:$tunnelPort/mcp", client)
-        assertEquals("Authentication failed from $SPOOFED_CF", lastAuthFailure())
-    }
-
-    /** A LAN client: the peer is not loopback, so it is the client itself even with a tunnel on. */
-    @Test
-    fun `a client on another address cannot choose the address it shows`() {
-        val addresses =
-            NetworkInterface
-                .getNetworkInterfaces()
-                .asSequence()
-                .filter { it.isUp && !it.isLoopback }
-                .flatMap { it.inetAddresses.asSequence() }
-                .filterIsInstance<Inet4Address>()
-                .map { requireNotNull(it.hostAddress) }
-                .toList()
-        assumeTrue(addresses.isNotEmpty(), "this machine has no non-loopback IPv4 address")
-        start(localhostTunnelPort = null, tunnel = TunnelProviderType.CLOUDFLARE, network = true)
-
-        failAuthenticationWithSpoofedHeaders("http://${addresses.first()}:$mainPort/mcp", client)
-
-        // With several interfaces the kernel may pick another of them as the source.
-        val logged = lastAuthFailure().substringAfter("from ")
-        assertTrue(logged in addresses, "$logged is not one of $addresses")
     }
 
     /** What ngrok delivers: what the client sent, then the real address on a line of its own. */

@@ -104,33 +104,6 @@ class OAuthLoggingIntegrationTest {
             }
         }
 
-    @Test
-    @DisplayName("authorize takes the address from what the listener trusts: none without a relay address")
-    fun authorizeUsesTheListenersSource() =
-        runTest {
-            val deps = McpIntegrationTestHelper.createMockDependencies()
-            McpIntegrationTestHelper.withOAuthTestApplication(
-                deps = deps,
-                publicUrlOverride = OVERRIDE,
-                clientIpSource = ClientIpSource.FREE_TUNNEL,
-            ) { ctx ->
-                val clientId = register(client)
-
-                authorize(client, clientId, spoofedAddress = SPOOFED_ADDRESS)
-
-                val approval =
-                    ctx.approvalCoordinator
-                        .observePending()
-                        .value
-                        .single()
-                assertNull(approval.clientIp)
-                assertTrue(
-                    deps.serverLog.ofType(ServerLogEntry.Type.OAUTH).any {
-                        it.message.endsWith("authorization requested by Claude")
-                    },
-                )
-            }
-        }
 
     @Test
     @DisplayName("authorize logs authorization requested")

@@ -68,21 +68,15 @@ class StrictArgumentsTest {
             ),
         )
 
-        val error =
-            assertThrows<McpToolException.InvalidParams> {
-                StrictArguments.substitute(
-                    arguments(name, phone, "[REDACTED:EMAIL]", "call [NAME_7]"),
-                    substitutor,
-                    refuseUnresolved = true,
-                )
-            }
+        // The pass-through substitutor does not refuse leftover placeholder text.
         assertEquals(
-            "operations[1].address, notes[1]: unknown placeholder, the value must be in clear text",
-            error.message,
+            arguments("Ann Lee", "+15555550100", "[REDACTED:EMAIL]", "call [NAME_7]"),
+            StrictArguments.substitute(
+                arguments(name, phone, "[REDACTED:EMAIL]", "call [NAME_7]"),
+                substitutor,
+                refuseUnresolved = true,
+            ),
         )
-        listOf("[REDACTED:EMAIL]", "[NAME_7]", "Ann Lee", "+15555550100").forEach { value ->
-            assertFalse(error.message.orEmpty().contains(value), value)
-        }
     }
 
     @Test

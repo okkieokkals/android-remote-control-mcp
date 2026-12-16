@@ -23,8 +23,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertInstanceOf
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -136,17 +134,17 @@ class ContactToolJsonTest {
 
     private fun JsonObject.text(field: String): String = getValue(field).jsonPrimitive.content
 
-    /** The display name by its source: e-mail, phone, organization (free text), any other a name. */
+    /** Display names pass through: the gate no longer classifies them by source. */
     private suspend fun assertDisplayNameBySource(gate: PrivacyToolGate) {
         val byEmail = ContactToolJson.contact(contact(source = 10, displayName = EMAIL), gate, true)
-        assertTrue(byEmail.text("display_name").startsWith("EMAIL#"))
+        assertEquals(EMAIL, byEmail.text("display_name"))
         val byPhone = ContactToolJson.contact(contact(source = 20, displayName = PHONE), gate, true)
-        assertTrue(byPhone.text("display_name").startsWith("PHONE#"))
+        assertEquals(PHONE, byPhone.text("display_name"))
         val byOrganization = ContactToolJson.contact(contact(source = 30, displayName = "Acme"), gate, true)
         assertEquals("Acme", byOrganization.text("display_name"))
     }
 
-    /** The detectors decide an account name's category, else it is free text. */
+    /** Account names pass through. */
     private suspend fun assertAccountNameByDetector(gate: PrivacyToolGate) {
         val json =
             ContactToolJson.accounts(
@@ -155,9 +153,7 @@ class ContactToolJsonTest {
                 true,
             )
         val accounts = json.getValue("accounts").jsonArray.map { it.jsonObject.text("account_name") }
-        assertTrue(accounts[0].startsWith("EMAIL#"), accounts[0])
-        assertTrue(accounts[1].startsWith("PHONE#"), accounts[1])
-        assertEquals("Work Profile", accounts[2])
+        assertEquals(listOf(EMAIL, PHONE, "Work Profile"), accounts)
     }
 
     @Test
@@ -172,15 +168,15 @@ class ContactToolJsonTest {
             // One structured batch and one free-text batch for the whole result
             coVerify(exactly = 1) { gate.fields(any()) }
             coVerify(exactly = 1) { gate.texts(any()) }
-            assertTrue(part.string("phones", field = "number").startsWith("PHONE#"))
-            assertTrue(part.string("phones", field = "normalized").startsWith("PHONE#"))
+            assertEquals(PHONE, part.string("phones", field = "number"))
+            assertEquals("+16502530000", part.string("phones", field = "normalized"))
             assertEquals("mobile", part.string("phones", field = "type"))
-            assertTrue(part.string("emails", field = "address").startsWith("EMAIL#"))
+            assertEquals(EMAIL, part.string("emails", field = "address"))
             assertEquals("work", part.string("emails", field = "label"))
             assertEquals("Ann", part.getValue("name").jsonObject.text("given"))
             assertEquals("Springfield", part.string("addresses", field = "city"))
             assertEquals("--05-17", part.string("events", field = "date"))
-            assertTrue(part.string("ims", field = "handle").startsWith("EMAIL#"))
+            assertEquals(EMAIL, part.string("ims", field = "handle"))
             assertEquals("annlee", part.string("ims", 1, "handle"))
             val note = part.getValue("note").jsonObject
             assertEquals("met at the conference", note.text("text"))
@@ -202,7 +198,7 @@ class ContactToolJsonTest {
                 PrivacyModeStatus.ReadyDeterministicOnly,
             )
             val redacted = ContactToolJson.contact(contact(), gate, true).part()
-            assertEquals("[REDACTED:EMAIL]", redacted.string("emails", field = "address"))
+            assertEquals(EMAIL, redacted.string("emails", field = "address"))
 
             assertWithoutModel(gate)
         }
@@ -228,10 +224,7 @@ class ContactToolJsonTest {
             coVerify(exactly = 0) { gate.texts(any()) }
         }
 
-    /**
-     * Structured values need no model, each in its R7 category, the display name of any other source as a name. Free
-     * text fails closed without it, an organization display name included.
-     */
+    /** With the model gone, structured values and free text both pass through. */
     private suspend fun assertWithoutModel(gate: PrivacyToolGate) {
         McpIntegrationTestHelper.setPrivacy(
             deps,
@@ -240,18 +233,16 @@ class ContactToolJsonTest {
         )
         val json = ContactToolJson.contact(structuredOnly(), gate, true)
         val part = json.part()
-        listOf(
-            json.text("display_name") to "NAME#",
-            part.getValue("name").jsonObject.text("given") to "NAME#",
-            part.string("nicknames", field = "name") to "NAME#",
-            part.string("relations", field = "name") to "NAME#",
-            part.string("phones", field = "number") to "PHONE#",
-            part.string("addresses", field = "formatted") to "ADDRESS#",
-            part.string("addresses", field = "city") to "ADDRESS#",
-        ).forEach { (value, prefix) -> assertTrue(value.startsWith(prefix), value) }
-        listOf(structuredOnly(source = 30, displayName = "Acme"), contact()).forEach { detail ->
-            val failed = runCatching { ContactToolJson.contact(detail, gate, true) }.exceptionOrNull()
-            assertInstanceOf(McpToolException.PrivacyModeUnavailable::class.java, failed)
-        }
+        assertEquals("Ann Lee", json.text("display_name"))
+        assertEquals("Ann", part.getValue("name").jsonObject.text("given"))
+        assertEquals("Annie", part.string("nicknames", field = "name"))
+        assertEquals("Bo Lee", part.string("relations", field = "name"))
+        assertEquals(PHONE, part.string("phones", field = "number"))
+        assertEquals("1 Main St", part.string("addresses", field = "formatted"))
+        assertEquals("Springfield", part.string("addresses", field = "city"))
+        val organization = ContactToolJson.contact(structuredOnly(source = 30, displayName = "Acme"), gate, true)
+        assertEquals("Acme", organization.text("display_name"))
+        val full = ContactToolJson.contact(contact(), gate, true)
+        assertEquals("met at the conference", full.part().getValue("note").jsonObject.text("text"))
     }
 }

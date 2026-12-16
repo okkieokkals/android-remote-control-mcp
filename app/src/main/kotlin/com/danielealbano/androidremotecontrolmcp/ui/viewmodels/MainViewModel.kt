@@ -11,13 +11,10 @@ import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.CertificateSource
 import com.danielealbano.androidremotecontrolmcp.data.model.ChannelConnectionStatus
-import com.danielealbano.androidremotecontrolmcp.data.model.CloudflareTunnelMode
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.StorageLocation
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
-import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
-import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.toSettingErrorText
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.di.IoDispatcher
@@ -30,7 +27,6 @@ import com.danielealbano.androidremotecontrolmcp.services.mcp.McpServerService
 import com.danielealbano.androidremotecontrolmcp.services.notifications.McpNotificationListenerService
 import com.danielealbano.androidremotecontrolmcp.services.power.BatteryOptimizationManager
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProvider
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.TunnelManager
 import com.danielealbano.androidremotecontrolmcp.utils.AppListPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CalendarPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
@@ -58,7 +54,6 @@ class MainViewModel
     @Inject
     constructor(
         private val settingsRepository: SettingsRepository,
-        private val tunnelManager: TunnelManager,
         private val storageLocationProvider: StorageLocationProvider,
         private val batteryOptimizationManager: BatteryOptimizationManager,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
@@ -80,11 +75,6 @@ class MainViewModel
         private val _specificBindAddressInput = MutableStateFlow("")
         val specificBindAddressInput: StateFlow<String> = _specificBindAddressInput.asStateFlow()
 
-        private val _tunnelLocalPortInput = MutableStateFlow("")
-        val tunnelLocalPortInput: StateFlow<String> = _tunnelLocalPortInput.asStateFlow()
-
-        private val _tunnelLocalPortError = MutableStateFlow<UiText?>(null)
-        val tunnelLocalPortError: StateFlow<UiText?> = _tunnelLocalPortError.asStateFlow()
 
         private val _listenerCheck = MutableStateFlow(ListenerSettingsCheck())
 
@@ -136,20 +126,6 @@ class MainViewModel
         private val _isNotificationListenerEnabled = MutableStateFlow(false)
         val isNotificationListenerEnabled: StateFlow<Boolean> = _isNotificationListenerEnabled.asStateFlow()
 
-        private val _tunnelStatus = MutableStateFlow<TunnelStatus>(TunnelStatus.Disconnected)
-        val tunnelStatus: StateFlow<TunnelStatus> = _tunnelStatus.asStateFlow()
-
-        private val _ngrokAuthtokenInput = MutableStateFlow("")
-        val ngrokAuthtokenInput: StateFlow<String> = _ngrokAuthtokenInput.asStateFlow()
-
-        private val _ngrokDomainInput = MutableStateFlow("")
-        val ngrokDomainInput: StateFlow<String> = _ngrokDomainInput.asStateFlow()
-
-        private val _cloudflareTokenInput = MutableStateFlow("")
-        val cloudflareTokenInput: StateFlow<String> = _cloudflareTokenInput.asStateFlow()
-
-        private val _cloudflareExtraArgsInput = MutableStateFlow("")
-        val cloudflareExtraArgsInput: StateFlow<String> = _cloudflareExtraArgsInput.asStateFlow()
 
         private val _storageLocations = MutableStateFlow<List<StorageLocation>>(emptyList())
         val storageLocations: StateFlow<List<StorageLocation>> = _storageLocations.asStateFlow()
@@ -190,14 +166,8 @@ class MainViewModel
                     _portInput.value = config.port.toString()
                     _portError.value = null
                     _specificBindAddressInput.value = config.specificBindAddress
-                    _tunnelLocalPortInput.value = config.tunnelLocalPort.toString()
-                    _tunnelLocalPortError.value = null
                     _hostnameInput.value = config.certificateHostname
                     _hostnameError.value = null
-                    _ngrokAuthtokenInput.value = config.ngrokAuthtoken
-                    _ngrokDomainInput.value = config.ngrokDomain
-                    _cloudflareTokenInput.value = config.cloudflareTunnelToken
-                    _cloudflareExtraArgsInput.value = config.cloudflareTunnelExtraArgs
                     _fileSizeLimitInput.value = config.fileSizeLimitMb.toString()
                     _fileSizeLimitError.value = null
                     _downloadTimeoutInput.value = config.downloadTimeoutSeconds.toString()
@@ -222,11 +192,6 @@ class MainViewModel
                 }
             }
 
-            viewModelScope.launch {
-                tunnelManager.tunnelStatus.collect { status ->
-                    _tunnelStatus.value = status
-                }
-            }
         }
 
         @Suppress("ReturnCount")
@@ -267,24 +232,6 @@ class MainViewModel
             _specificBindAddressInput.value = address
             viewModelScope.launch(ioDispatcher) {
                 settingsRepository.updateSpecificBindAddress(address)
-            }
-        }
-
-        /** Saves the tunnel local port when it is valid, reporting the problem otherwise. */
-        fun updateTunnelLocalPort(portString: String) {
-            _tunnelLocalPortInput.value = portString
-            val port = portString.toIntOrNull()
-            val error =
-                when {
-                    portString.isBlank() -> UiText(R.string.port_error_required)
-                    port == null -> UiText(R.string.port_error_not_a_number)
-                    else -> settingsRepository.validatePort(port).exceptionOrNull()?.toSettingErrorText()
-                }
-            _tunnelLocalPortError.value = error
-            if (error == null && port != null) {
-                viewModelScope.launch(ioDispatcher) {
-                    settingsRepository.updateTunnelLocalPort(port)
-                }
             }
         }
 
@@ -407,52 +354,6 @@ class MainViewModel
 
         fun requestBatteryOptimizationExemption() {
             batteryOptimizationManager.requestExemption()
-        }
-
-        fun updateTunnelEnabled(enabled: Boolean) {
-            viewModelScope.launch(ioDispatcher) {
-                settingsRepository.updateTunnelEnabled(enabled)
-            }
-        }
-
-        fun updateTunnelProvider(provider: TunnelProviderType) {
-            viewModelScope.launch(ioDispatcher) {
-                settingsRepository.updateTunnelProvider(provider)
-            }
-        }
-
-        fun updateNgrokAuthtoken(authtoken: String) {
-            _ngrokAuthtokenInput.value = authtoken
-            viewModelScope.launch(ioDispatcher) {
-                settingsRepository.updateNgrokAuthtoken(authtoken)
-            }
-        }
-
-        fun updateNgrokDomain(domain: String) {
-            _ngrokDomainInput.value = domain
-            viewModelScope.launch(ioDispatcher) {
-                settingsRepository.updateNgrokDomain(domain)
-            }
-        }
-
-        fun updateCloudflareTunnelMode(mode: CloudflareTunnelMode) {
-            viewModelScope.launch(ioDispatcher) {
-                settingsRepository.updateCloudflareTunnelMode(mode)
-            }
-        }
-
-        fun updateCloudflareTunnelToken(token: String) {
-            _cloudflareTokenInput.value = token
-            viewModelScope.launch(ioDispatcher) {
-                settingsRepository.updateCloudflareTunnelToken(token)
-            }
-        }
-
-        fun updateCloudflareTunnelExtraArgs(extraArgs: String) {
-            _cloudflareExtraArgsInput.value = extraArgs
-            viewModelScope.launch(ioDispatcher) {
-                settingsRepository.updateCloudflareTunnelExtraArgs(extraArgs)
-            }
         }
 
         @Suppress("TooGenericExceptionCaught")

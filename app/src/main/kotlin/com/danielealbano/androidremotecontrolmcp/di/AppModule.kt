@@ -4,8 +4,6 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
-import com.danielealbano.androidremotecontrolmcp.data.repository.ArcTunnelSettings
-import com.danielealbano.androidremotecontrolmcp.data.repository.ArcTunnelSettingsImpl
 import com.danielealbano.androidremotecontrolmcp.data.repository.ContactsSettings
 import com.danielealbano.androidremotecontrolmcp.data.repository.ContactsSettingsImpl
 import com.danielealbano.androidremotecontrolmcp.data.repository.DownloadSettings
@@ -33,11 +31,6 @@ import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthApprovalCoordina
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthHttpFetcher
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OkHttpOAuthHttpFetcher
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolUsageRecorder
-import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyPipeline
-import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyPipelineImpl
-import com.danielealbano.androidremotecontrolmcp.privacy.model.PrivacyModelStore
-import com.danielealbano.androidremotecontrolmcp.privacy.ner.OrtPiiModelRunner
-import com.danielealbano.androidremotecontrolmcp.privacy.ner.PiiModelInference
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityNodeCache
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityNodeCacheImpl
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityServiceProvider
@@ -97,21 +90,6 @@ import com.danielealbano.androidremotecontrolmcp.services.storage.PermissionChec
 import com.danielealbano.androidremotecontrolmcp.services.storage.PermissionCheckerImpl
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProvider
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProviderImpl
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.AndroidCloudflareBinaryResolver
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.CloudflaredBinaryResolver
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.AndroidArcTunnelKeyStore
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelCtAlerts
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelCtAlertsImpl
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelEnrollment
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelEnrollmentImpl
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelKeyStore
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelRenewals
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelRenewalsImpl
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelReportedDevice
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelServiceAlerts
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelServiceAlertsImpl
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelServiceStatus
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelServiceStatusImpl
 import com.danielealbano.androidremotecontrolmcp.services.update.AppVersionProvider
 import com.danielealbano.androidremotecontrolmcp.services.update.BuildConfigAppVersionProvider
 import com.danielealbano.androidremotecontrolmcp.services.update.GithubReleaseChecker
@@ -174,27 +152,11 @@ object AppModule {
     fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
 
     /**
-     * Provides [Dispatchers.Default] for CPU-bound work (on-device NER inference).
+     * Provides [Dispatchers.Default] for CPU-bound work.
      */
     @Provides
     @DefaultDispatcher
     fun provideDefaultDispatcher(): CoroutineDispatcher = Dispatchers.Default
-
-    /**
-     * Provides the Privacy Mode model store rooted at the app's files directory.
-     */
-    @Provides
-    @Singleton
-    fun providePrivacyModelStore(
-        @ApplicationContext context: Context,
-    ): PrivacyModelStore = PrivacyModelStore(context.filesDir)
-
-    /**
-     * Provides what the phone reports about itself to the free E2E tunnel service, read from `Build` once.
-     */
-    @Provides
-    @Singleton
-    fun provideArcTunnelReportedDevice(): ArcTunnelReportedDevice = ArcTunnelReportedDevice.fromBuild()
 }
 
 @Module
@@ -211,11 +173,6 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindEventChannelSettings(impl: EventChannelSettingsImpl): EventChannelSettings
-
-    /** Binds the free E2E tunnel settings slice delegated to by [SettingsRepositoryImpl]. */
-    @Binds
-    @Singleton
-    abstract fun bindArcTunnelSettings(impl: ArcTunnelSettingsImpl): ArcTunnelSettings
 
     @Binds
     @Singleton
@@ -290,9 +247,6 @@ abstract class ServiceModule {
     @Binds
     @Singleton
     abstract fun bindScreenCaptureProvider(impl: ScreenCaptureProviderImpl): ScreenCaptureProvider
-
-    @Binds
-    abstract fun bindCloudflareBinaryResolver(impl: AndroidCloudflareBinaryResolver): CloudflaredBinaryResolver
 
     @Binds
     @Singleton
@@ -402,14 +356,6 @@ abstract class ServiceModule {
 
     @Binds
     @Singleton
-    abstract fun bindPrivacyPipeline(impl: PrivacyPipelineImpl): PrivacyPipeline
-
-    @Binds
-    @Singleton
-    abstract fun bindPiiModelInference(impl: OrtPiiModelRunner): PiiModelInference
-
-    @Binds
-    @Singleton
     abstract fun bindGithubReleaseChecker(impl: GithubReleaseCheckerImpl): GithubReleaseChecker
 
     @Binds
@@ -420,31 +366,4 @@ abstract class ServiceModule {
     @Singleton
     abstract fun bindUpdateNotifier(impl: UpdateNotifierImpl): UpdateNotifier
 
-    /** Binds the AndroidKeyStore-backed key store of the free E2E tunnel client. */
-    @Binds
-    @Singleton
-    abstract fun bindArcTunnelKeyStore(impl: AndroidArcTunnelKeyStore): ArcTunnelKeyStore
-
-    /** Binds the free E2E tunnel enrollment service. */
-    @Binds
-    @Singleton
-    abstract fun bindArcTunnelEnrollment(impl: ArcTunnelEnrollmentImpl): ArcTunnelEnrollment
-
-    /** Binds the certificate renewals of the free E2E tunnel. */
-    @Binds
-    @Singleton
-    abstract fun bindArcTunnelRenewals(impl: ArcTunnelRenewalsImpl): ArcTunnelRenewals
-
-    /** Binds the Certificate Transparency alert state of the free E2E tunnel. */
-    @Binds
-    @Singleton
-    abstract fun bindArcTunnelCtAlerts(impl: ArcTunnelCtAlertsImpl): ArcTunnelCtAlerts
-
-    @Binds
-    @Singleton
-    abstract fun bindArcTunnelServiceStatus(impl: ArcTunnelServiceStatusImpl): ArcTunnelServiceStatus
-
-    @Binds
-    @Singleton
-    abstract fun bindArcTunnelServiceAlerts(impl: ArcTunnelServiceAlertsImpl): ArcTunnelServiceAlerts
 }

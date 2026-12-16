@@ -4,9 +4,6 @@ import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.InvalidSettingException
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
-import com.danielealbano.androidremotecontrolmcp.data.model.TunnelEndpoint
-import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
-import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.toUiText
 import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyModeStatus
 import com.danielealbano.androidremotecontrolmcp.testutil.EnglishStrings
@@ -77,63 +74,6 @@ class ServerStatusLogMessageTest {
             ),
         )
     }
-
-    @Test
-    fun `tunnel messages for connecting connected error`() {
-        assertEquals("Tunnel connecting…", tunnelStatusText(TunnelStatus.Connecting))
-        assertEquals(
-            "Tunnel connected: https://a.example.com, https://b.example.com",
-            tunnelStatusText(
-                TunnelStatus.Connected(
-                    endpoints =
-                        listOf(
-                            TunnelEndpoint(url = "https://a.example.com", valid = true),
-                            TunnelEndpoint(url = "https://b.example.com", valid = true),
-                        ),
-                    providerType = TunnelProviderType.CLOUDFLARE,
-                ),
-            ),
-        )
-        assertEquals("Tunnel error: nope", tunnelStatusText(TunnelStatus.Error("nope")))
-    }
-
-    @Test
-    fun `tunnel disconnected produces no observer message`() {
-        assertNull(tunnelStatusText(TunnelStatus.Disconnected))
-    }
-
-    @Test
-    fun `privacy messages, with the app's own reasons and others as received`() {
-        assertEquals("Privacy mode ready (model)", privacyStatusText(PrivacyModeStatus.Ready))
-        assertEquals(
-            "Privacy mode ready (deterministic only)",
-            privacyStatusText(PrivacyModeStatus.ReadyDeterministicOnly),
-        )
-        assertEquals("Privacy mode disabled", privacyStatusText(PrivacyModeStatus.Disabled))
-        assertEquals(
-            "Privacy mode UNAVAILABLE: detection model not downloaded — data-returning tools are blocked",
-            privacyStatusText(
-                PrivacyModeStatus.Unavailable(
-                    "detection model not downloaded",
-                    uiText(R.string.privacy_reason_model_not_downloaded),
-                ),
-            ),
-        )
-        assertEquals(
-            "Privacy mode UNAVAILABLE: HTTP 503 — data-returning tools are blocked",
-            privacyStatusText(PrivacyModeStatus.Unavailable("HTTP 503")),
-        )
-    }
-}
-
-private fun privacyStatusText(status: PrivacyModeStatus): String {
-    val message = privacyStatusLogMessage(status)
-    return EnglishStrings.format(message)
 }
 
 private fun serverStatusText(status: ServerStatus): String = EnglishStrings.format(serverStatusLogMessage(status))
-
-private fun tunnelStatusText(status: TunnelStatus): String? {
-    val message = tunnelStatusLogMessage(status)
-    return message?.let(EnglishStrings::format)
-}

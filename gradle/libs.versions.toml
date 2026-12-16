@@ -40,7 +40,7 @@ slf4j-android = "1.7.36"
 # Certificate generation
 bouncy-castle = "1.86"
 
-# Free E2E tunnel client (raw OkHttp: HTTP/2 duplex control stream)
+# OAuth outbound fetches (raw OkHttp, cancellable)
 okhttp = "5.5.0"
 
 # Serialization
@@ -81,8 +81,6 @@ gradle-versions = "0.61.0"
 version-catalog-update = "1.1.1"
 
 # Privacy Mode (on-device PII detection)
-onnxruntime = "1.29.0"
-libphonenumber = "9.0.38"
 
 [libraries]
 # AndroidX Core
@@ -210,10 +208,6 @@ test-rules = { group = "androidx.test", name = "rules", version.ref = "test-rule
 compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 
-# Privacy Mode (on-device PII detection)
-onnxruntime-android = { group = "com.microsoft.onnxruntime", name = "onnxruntime-android", version.ref = "onnxruntime" }
-onnxruntime-jvm = { group = "com.microsoft.onnxruntime", name = "onnxruntime", version.ref = "onnxruntime" }
-libphonenumber = { group = "com.googlecode.libphonenumber", name = "libphonenumber", version.ref = "libphonenumber" }
 javax-inject = { group = "javax.inject", name = "javax.inject", version = "1" }
 
 [plugins]

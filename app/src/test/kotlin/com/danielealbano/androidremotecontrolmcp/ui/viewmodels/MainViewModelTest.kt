@@ -9,7 +9,6 @@ import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.CertificateSource
 import com.danielealbano.androidremotecontrolmcp.data.model.ChannelConnectionStatus
-import com.danielealbano.androidremotecontrolmcp.data.model.CloudflareTunnelMode
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
@@ -23,9 +22,6 @@ import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reaso
 import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.TOOL_CALL_INDICATOR_WAIT_OUT_OF_RANGE
 import com.danielealbano.androidremotecontrolmcp.data.model.StorageLocation
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
-import com.danielealbano.androidremotecontrolmcp.data.model.TunnelEndpoint
-import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
-import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.invalidSetting
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.mcp.ListenerSettingsCheck
@@ -36,7 +32,6 @@ import com.danielealbano.androidremotecontrolmcp.services.channel.EventChannelSe
 import com.danielealbano.androidremotecontrolmcp.services.mcp.McpServerService
 import com.danielealbano.androidremotecontrolmcp.services.power.BatteryOptimizationManager
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProvider
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.TunnelManager
 import com.danielealbano.androidremotecontrolmcp.utils.AppListPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CalendarPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
@@ -79,13 +74,11 @@ import org.junit.jupiter.api.Test
 class MainViewModelTest {
     private val testDispatcher: TestDispatcher = StandardTestDispatcher()
     private lateinit var settingsRepository: SettingsRepository
-    private lateinit var tunnelManager: TunnelManager
     private lateinit var storageLocationProvider: StorageLocationProvider
     private lateinit var batteryOptimizationManager: BatteryOptimizationManager
     private lateinit var approvalCoordinator: OAuthApprovalCoordinator
     private lateinit var listenerRules: McpListenerRules
     private lateinit var configFlow: MutableStateFlow<ServerConfig>
-    private lateinit var tunnelStatusFlow: MutableStateFlow<TunnelStatus>
     private lateinit var pendingApprovalsFlow: MutableStateFlow<List<PendingApproval>>
     private lateinit var registerCardDismissedFlow: MutableStateFlow<Boolean>
     private lateinit var starPromptDueFlow: MutableStateFlow<Boolean>
@@ -116,17 +109,12 @@ class MainViewModelTest {
                 ),
             )
 
-        tunnelStatusFlow = MutableStateFlow(TunnelStatus.Disconnected)
-
         settingsRepository = mockk(relaxed = true)
         every { settingsRepository.serverConfig } returns configFlow
         registerCardDismissedFlow = MutableStateFlow(false)
         every { settingsRepository.registerCardDismissed } returns registerCardDismissedFlow
         starPromptDueFlow = MutableStateFlow(false)
         every { settingsRepository.starPromptDue } returns starPromptDueFlow
-
-        tunnelManager = mockk(relaxed = true)
-        every { tunnelManager.tunnelStatus } returns tunnelStatusFlow
 
         storageLocationProvider = mockk(relaxed = true)
 
@@ -142,7 +130,6 @@ class MainViewModelTest {
         viewModel =
             MainViewModel(
                 settingsRepository,
-                tunnelManager,
                 storageLocationProvider,
                 batteryOptimizationManager,
                 testDispatcher,
@@ -271,7 +258,6 @@ class MainViewModelTest {
                 viewModel =
                     MainViewModel(
                         settingsRepository,
-                        tunnelManager,
                         storageLocationProvider,
                         batteryOptimizationManager,
                         testDispatcher,
@@ -293,16 +279,6 @@ class MainViewModelTest {
         }
 
     @Test
-    fun `serverConfig collection sets the specific address and tunnel port inputs`() =
-        runTest {
-            configFlow.value = configFlow.value.copy(specificBindAddress = "192.168.1.20", tunnelLocalPort = 49200)
-            advanceUntilIdle()
-
-            assertEquals("192.168.1.20", viewModel.specificBindAddressInput.value)
-            assertEquals("49200", viewModel.tunnelLocalPortInput.value)
-        }
-
-    @Test
     fun `updateSpecificBindAddress saves the address as typed`() =
         runTest {
             viewModel.updateSpecificBindAddress(" 192.168.")
@@ -310,39 +286,6 @@ class MainViewModelTest {
 
             assertEquals(" 192.168.", viewModel.specificBindAddressInput.value)
             coVerify { settingsRepository.updateSpecificBindAddress(" 192.168.") }
-        }
-
-    @Test
-    fun `updateTunnelLocalPort saves a valid port`() =
-        runTest {
-            every { settingsRepository.validatePort(49200) } returns Result.success(49200)
-
-            viewModel.updateTunnelLocalPort("49200")
-            advanceUntilIdle()
-
-            assertNull(viewModel.tunnelLocalPortError.value)
-            coVerify { settingsRepository.updateTunnelLocalPort(49200) }
-        }
-
-    @Test
-    fun `updateTunnelLocalPort reports an invalid port and saves nothing`() =
-        runTest {
-            every { settingsRepository.validatePort(70000) } returns
-                invalidSetting(PORT_OUT_OF_RANGE, "Port must be between 1 and 65535", 1, 65535)
-
-            viewModel.updateTunnelLocalPort("70000")
-            assertEquals(
-                UiText(R.string.port_error_out_of_range, listOf(1, 65535)),
-                viewModel.tunnelLocalPortError.value,
-            )
-            viewModel.updateTunnelLocalPort("")
-            assertEquals(UiText(R.string.port_error_required), viewModel.tunnelLocalPortError.value)
-            viewModel.updateTunnelLocalPort("49x")
-            assertEquals(UiText(R.string.port_error_not_a_number), viewModel.tunnelLocalPortError.value)
-            advanceUntilIdle()
-
-            assertEquals("49x", viewModel.tunnelLocalPortInput.value)
-            coVerify(exactly = 0) { settingsRepository.updateTunnelLocalPort(any()) }
         }
 
     @Test
@@ -574,152 +517,6 @@ class MainViewModelTest {
 
             assertNull(viewModel.hostnameError.value)
             coVerify { settingsRepository.updateCertificateHostname("mydevice") }
-        }
-
-    @Test
-    fun `updateTunnelEnabled calls repository`() =
-        runTest {
-            advanceUntilIdle()
-
-            viewModel.updateTunnelEnabled(true)
-            advanceUntilIdle()
-
-            coVerify { settingsRepository.updateTunnelEnabled(true) }
-        }
-
-    @Test
-    fun `updateTunnelProvider calls repository`() =
-        runTest {
-            advanceUntilIdle()
-
-            viewModel.updateTunnelProvider(TunnelProviderType.NGROK)
-            advanceUntilIdle()
-
-            coVerify { settingsRepository.updateTunnelProvider(TunnelProviderType.NGROK) }
-        }
-
-    @Test
-    fun `updateNgrokAuthtoken calls repository and updates input state`() =
-        runTest {
-            advanceUntilIdle()
-
-            viewModel.updateNgrokAuthtoken("test-token")
-            advanceUntilIdle()
-
-            assertEquals("test-token", viewModel.ngrokAuthtokenInput.value)
-            coVerify { settingsRepository.updateNgrokAuthtoken("test-token") }
-        }
-
-    @Test
-    fun `updateNgrokDomain calls repository and updates input state`() =
-        runTest {
-            advanceUntilIdle()
-
-            viewModel.updateNgrokDomain("my-domain.ngrok.app")
-            advanceUntilIdle()
-
-            assertEquals("my-domain.ngrok.app", viewModel.ngrokDomainInput.value)
-            coVerify { settingsRepository.updateNgrokDomain("my-domain.ngrok.app") }
-        }
-
-    @Test
-    fun `tunnelStatus reflects TunnelManager status`() =
-        runTest {
-            advanceUntilIdle()
-
-            tunnelStatusFlow.value =
-                TunnelStatus.Connected(
-                    endpoints = listOf(TunnelEndpoint("https://test.trycloudflare.com", valid = true)),
-                    providerType = TunnelProviderType.CLOUDFLARE,
-                )
-            advanceUntilIdle()
-
-            assertEquals(
-                TunnelStatus.Connected(
-                    endpoints = listOf(TunnelEndpoint("https://test.trycloudflare.com", valid = true)),
-                    providerType = TunnelProviderType.CLOUDFLARE,
-                ),
-                viewModel.tunnelStatus.value,
-            )
-        }
-
-    @Test
-    fun `serverConfig collection sets ngrok input fields`() =
-        runTest {
-            // Set ngrok fields BEFORE creating ViewModel so initial load picks them up
-            configFlow.value =
-                configFlow.value.copy(
-                    ngrokAuthtoken = "my-authtoken",
-                    ngrokDomain = "my.ngrok.app",
-                )
-            viewModel =
-                MainViewModel(
-                    settingsRepository,
-                    tunnelManager,
-                    storageLocationProvider,
-                    batteryOptimizationManager,
-                    testDispatcher,
-                    approvalCoordinator,
-                    listenerRules,
-                )
-            advanceUntilIdle()
-
-            assertEquals("my-authtoken", viewModel.ngrokAuthtokenInput.value)
-            assertEquals("my.ngrok.app", viewModel.ngrokDomainInput.value)
-        }
-
-    @Test
-    fun `updateCloudflareTunnelMode calls repository`() =
-        runTest {
-            advanceUntilIdle()
-
-            viewModel.updateCloudflareTunnelMode(CloudflareTunnelMode.TOKEN)
-            advanceUntilIdle()
-
-            coVerify { settingsRepository.updateCloudflareTunnelMode(CloudflareTunnelMode.TOKEN) }
-        }
-
-    @Test
-    fun `updateCloudflareTunnelToken calls repository and updates input state`() =
-        runTest {
-            advanceUntilIdle()
-
-            viewModel.updateCloudflareTunnelToken("cf-token")
-            advanceUntilIdle()
-
-            assertEquals("cf-token", viewModel.cloudflareTokenInput.value)
-            coVerify { settingsRepository.updateCloudflareTunnelToken("cf-token") }
-        }
-
-    @Test
-    fun `updateCloudflareTunnelExtraArgs calls repository and updates input state`() =
-        runTest {
-            advanceUntilIdle()
-
-            viewModel.updateCloudflareTunnelExtraArgs("--edge region1.v2.argotunnel.com:7844")
-            advanceUntilIdle()
-
-            assertEquals("--edge region1.v2.argotunnel.com:7844", viewModel.cloudflareExtraArgsInput.value)
-            coVerify { settingsRepository.updateCloudflareTunnelExtraArgs("--edge region1.v2.argotunnel.com:7844") }
-        }
-
-    @Test
-    fun `serverConfig collection sets cloudflare token input`() =
-        runTest {
-            configFlow.value = configFlow.value.copy(cloudflareTunnelToken = "seeded-token")
-            viewModel =
-                MainViewModel(
-                    settingsRepository,
-                    tunnelManager,
-                    storageLocationProvider,
-                    batteryOptimizationManager,
-                    testDispatcher,
-                    approvalCoordinator,
-                    listenerRules,
-                )
-            advanceUntilIdle()
-
-            assertEquals("seeded-token", viewModel.cloudflareTokenInput.value)
         }
 
     // ─── Storage Location Tests ─────────────────────────────────────────
@@ -1330,7 +1127,6 @@ class MainViewModelTest {
             viewModel =
                 MainViewModel(
                     settingsRepository,
-                    tunnelManager,
                     storageLocationProvider,
                     batteryOptimizationManager,
                     testDispatcher,

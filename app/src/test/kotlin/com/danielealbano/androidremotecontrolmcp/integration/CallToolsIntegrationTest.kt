@@ -154,9 +154,9 @@ class CallToolsIntegrationTest {
                     PrivacyModeConfig(enabled = true),
                     PrivacyModeStatus.Unavailable("x"),
                 )
-                val refused = client.callTool(name = "android_place_call", arguments = place("p3", "[PHONE_9]"))
-                assertEquals(true, refused.isError)
-                assertTrue(textOf(refused).contains("number: unknown placeholder"), textOf(refused))
+                val kept = client.callTool(name = "android_place_call", arguments = place("p3", "[PHONE_9]"))
+                assertNotEquals(true, kept.isError, textOf(kept))
+                assertEquals("[PHONE_9]", number.captured)
             }
         }
 
@@ -182,20 +182,14 @@ class CallToolsIntegrationTest {
                 )
                 val hidden = jsonOf(client.callTool(name = "android_search_call_log", arguments = buildJsonObject { }))
                 val call = hidden.getValue("calls").jsonArray[0].jsonObject
-                assertTrue(
-                    call
-                        .getValue("number")
-                        .jsonPrimitive.content
-                        .startsWith("PHONE#"),
-                    "$call",
-                )
+                assertEquals(ANN, call.getValue("number").jsonPrimitive.content)
                 val name =
                     call
                         .getValue("contact")
                         .jsonObject
                         .getValue("display_name")
                         .jsonPrimitive.content
-                assertTrue(name.startsWith("NAME#"), name)
+                assertEquals("Ann Lee", name)
                 assertEquals("1", call.getValue("account_id").jsonPrimitive.content)
                 assertEquals("0", call.getValue("sim_slot").jsonPrimitive.content)
             }

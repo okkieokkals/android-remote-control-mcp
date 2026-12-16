@@ -18,15 +18,12 @@ import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.McpToolsSet
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.NotificationFilterScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.OAuthClientsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.PermissionsSettingsScreen
-import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.PrivacySettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.SecuritySettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.SettingsIndexScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.ShellSettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.StorageSettingsScreen
-import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.TunnelSettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.WifiMonitorScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.geofenceDestinations
-import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ArcTunnelViewModel
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ChannelViewModel
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.MainViewModel
 
@@ -45,7 +42,6 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     viewModel: MainViewModel = hiltViewModel(),
     channelViewModel: ChannelViewModel = hiltViewModel(),
-    arcTunnelViewModel: ArcTunnelViewModel = hiltViewModel(),
 ) {
     val navController = rememberNavController()
 
@@ -80,16 +76,6 @@ fun SettingsScreen(
         }
         composable(SettingsRoute.Security.route) {
             SecuritySettingsScreen(onBack = { navController.popBackStack() }, viewModel = viewModel)
-        }
-        composable(SettingsRoute.Privacy.route) {
-            PrivacySettingsScreen(onBack = { navController.popBackStack() })
-        }
-        composable(SettingsRoute.Tunnel.route) {
-            TunnelSettingsScreen(
-                onBack = { navController.popBackStack() },
-                viewModel = viewModel,
-                arcViewModel = arcTunnelViewModel,
-            )
         }
         composable(SettingsRoute.McpTools.route) {
             McpToolsSettingsScreen(

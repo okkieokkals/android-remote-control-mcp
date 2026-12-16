@@ -83,18 +83,6 @@ private val SETTINGS_INDEX_ENTRIES =
             route = SettingsRoute.Security.route,
         ),
         SettingsIndexEntry(
-            icon = Icons.Default.Shield,
-            titleRes = R.string.settings_privacy_title,
-            subtitleRes = R.string.settings_privacy_subtitle,
-            route = SettingsRoute.Privacy.route,
-        ),
-        SettingsIndexEntry(
-            icon = Icons.Default.Cloud,
-            titleRes = R.string.settings_tunnel_title,
-            subtitleRes = R.string.settings_tunnel_subtitle,
-            route = SettingsRoute.Tunnel.route,
-        ),
-        SettingsIndexEntry(
             icon = Icons.Default.Build,
             titleRes = R.string.settings_mcp_tools_title,
             subtitleRes = R.string.settings_mcp_tools_subtitle,

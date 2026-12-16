@@ -370,8 +370,7 @@ dependencies {
     // Ktor Client (Event Channel dispatcher — no Logging plugin, it would expose auth token)
     implementation(libs.ktor.client.okhttp)
     implementation(libs.ktor.client.content.negotiation)
-    // Raw OkHttp: the free E2E tunnel control stream is an HTTP/2 duplex request body (not expressible
-    // through the Ktor client), plus its /issue and Certificate Transparency calls.
+    // Raw OkHttp: OAuth downloads Client ID metadata and logos on a cancellable call.
     implementation(libs.okhttp)
 
     // Pin Netty to the latest 4.2.x patch release (Ktor 3.6.0's server engine ships 4.2.17); keeps the patched floor.
@@ -406,12 +405,6 @@ dependencies {
     // Certificate generation (Bouncy Castle for self-signed cert with SAN support)
     implementation(libs.bouncy.castle.pkix)
     implementation(libs.bouncy.castle.prov)
-
-    // ngrok tunnel (in-process, JNI-based) — built from source via vendor/ngrok-java submodule
-    // ngrok-java: API module (interfaces, builders, Session)
-    implementation(files("../vendor/ngrok-java/ngrok-java/target/ngrok-java-1.2.0-SNAPSHOT.jar"))
-    // ngrok-java-native: implementation classes (NativeSession, Runtime, etc.)
-    implementation(files("../vendor/ngrok-java/ngrok-java-native/target/ngrok-java-native-classes.jar"))
 
     // MCP SDK
     implementation(libs.mcp.kotlin.sdk.server)
@@ -448,11 +441,6 @@ dependencies {
     // Accompanist
     implementation(libs.accompanist.permissions)
 
-    // Privacy Mode (on-device PII detection). The detection core lives in :privacy (pure JVM,
-    // compileOnly onnxruntime); the Android AAR below supplies ai.onnxruntime.* at app runtime.
-    implementation(project(":privacy"))
-    implementation(libs.onnxruntime.android)
-
     // Unit Testing
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter.api)
@@ -471,13 +459,6 @@ dependencies {
     testImplementation(libs.ktor.sse)
     testImplementation(libs.okhttp.mockwebserver3)
     testImplementation(libs.okhttp.tls)
-}
-
-dependencies {
-    // ngrok-java host native library packaged as JAR for classpath-based loading.
-    // Runtime.load() uses Class.getResourceAsStream() to extract the .so/.dylib,
-    // so the native library must be inside a JAR on the classpath (not a loose directory).
-    testRuntimeOnly(files("../vendor/ngrok-java/ngrok-java-native/target/ngrok-java-native-host.jar"))
 }
 
 // Offline IP-geolocation database, generated at build time from the CURRENT month's DB-IP City Lite
@@ -532,13 +513,6 @@ tasks.withType<Test> {
             rootProject.fileTree("translations/glossary") { include("*.csv") },
         ).withPropertyName("translationFiles")
         .withPathSensitivity(PathSensitivity.RELATIVE)
-    // NgrokTunnelIntegrationTest is skipped without NGROK_AUTHTOKEN. The environment is not a task input, so without
-    // this a run without the token would be reused (UP-TO-DATE / FROM-CACHE) once the token is set, and the test would
-    // never run. Only whether the token is set is tracked, never its value.
-    inputs.property(
-        "ngrokAuthtokenSet",
-        providers.environmentVariable("NGROK_AUTHTOKEN").map { it.isNotEmpty() }.orElse(false),
-    )
     maxHeapSize = "3g"
     // Distribute tests across all available CPU cores for faster execution.
     maxParallelForks = (Runtime.getRuntime().availableProcessors()).coerceAtLeast(1)

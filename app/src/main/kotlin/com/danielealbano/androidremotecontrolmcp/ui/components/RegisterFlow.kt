@@ -3,8 +3,8 @@ package com.danielealbano.androidremotecontrolmcp.ui.components
 import androidx.annotation.StringRes
 import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
+import com.danielealbano.androidremotecontrolmcp.mcp.overrideBaseUrl
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
-import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
 import com.danielealbano.androidremotecontrolmcp.utils.UiText
 
 /** What the server needs before the services can log in: nothing, a start, or a restart with the saved settings. */
@@ -15,9 +15,6 @@ sealed interface RegisterFailure {
     /** The server must start, and it does not without the accessibility service. */
     data object AccessibilityOff : RegisterFailure
 
-    /** The tunnel failed, or its hostnames do not reach this server. */
-    data object TunnelFailed : RegisterFailure
-
     /** The server failed to start, [text] saying why to the user. */
     data class ServerFailed(
         val text: UiText,
@@ -27,7 +24,6 @@ sealed interface RegisterFailure {
 /** The saved settings and the live statuses a "Register with" button decides on. */
 data class RegisterSnapshot(
     val config: ServerConfig,
-    val tunnelStatus: TunnelStatus,
     val serverStatus: ServerStatus,
 )
 
@@ -65,14 +61,15 @@ object RegisterFlow {
     /**
      * A tap on [target] with [snapshot]: [RegisterFlowState.Ready] when the URL can be registered now, else a
      * question when OAuth is off or the server must start or restart (a failure when a start is needed and
-     * [accessibilityEnabled] is false), else the wait or its end. Null without a tunnel (the card has no buttons).
+     * [accessibilityEnabled] is false), else the wait or its end. Null without a public URL override (the card has
+     * no buttons).
      */
     fun tap(
         target: RegisterTarget,
         snapshot: RegisterSnapshot,
         accessibilityEnabled: Boolean,
     ): RegisterFlowState? {
-        if (!snapshot.config.tunnelEnabled) return null
+        if (overrideBaseUrl(snapshot.config.publicUrlOverride) == null) return null
         val now = waiting(target, snapshot)
         val enableOauth = !snapshot.config.oauthEnabled
         val server = serverAction(snapshot, enableOauth)
@@ -107,12 +104,10 @@ object RegisterFlow {
         snapshot: RegisterSnapshot,
         serverWasUp: Boolean = false,
     ): RegisterFlowState? {
-        val state = RegisterLinks.cardState(snapshot.config, snapshot.tunnelStatus, snapshot.serverStatus)
+        val state = RegisterLinks.cardState(snapshot.config, snapshot.serverStatus)
         val enabled = state as? RegisterCardState.TunnelEnabled
         val mcpUrl = enabled?.mcpUrl
         val server = snapshot.serverStatus
-        val tunnel = snapshot.tunnelStatus
-        val noHostnameYet = tunnel is TunnelStatus.Connected && tunnel.endpoints.isEmpty()
         return when {
             mcpUrl != null && enabled.canRegister -> {
                 RegisterFlowState.Ready(target, mcpUrl)
@@ -120,10 +115,6 @@ object RegisterFlow {
 
             server is ServerStatus.Error -> {
                 RegisterFlowState.Failed(target, RegisterFailure.ServerFailed(server.text))
-            }
-
-            enabled?.url == TunnelUrl.Missing.TUNNEL_FAILED && !noHostnameYet -> {
-                RegisterFlowState.Failed(target, RegisterFailure.TunnelFailed)
             }
 
             enabled?.url == TunnelUrl.Missing.SERVER_STOPPED && serverWasUp -> {
@@ -174,7 +165,7 @@ object RegisterFlow {
         when (val server = snapshot.serverStatus) {
             is ServerStatus.Running -> {
                 val withOauth = snapshot.config.copy(oauthEnabled = true)
-                val after = RegisterLinks.cardState(withOauth, snapshot.tunnelStatus, server)
+                val after = RegisterLinks.cardState(withOauth, server)
                 if ((after as? RegisterCardState.TunnelEnabled)?.restartNeeded == true) {
                     ServerAction.RESTART
                 } else {
