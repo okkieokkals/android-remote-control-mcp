@@ -2,6 +2,8 @@ package com.danielealbano.androidremotecontrolmcp.core.settings
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
+import com.danielealbano.androidremotecontrolmcp.core.safety.DEFAULT_BLOCKED_PACKAGES
+import com.danielealbano.androidremotecontrolmcp.core.safety.SafetyMode
 import com.danielealbano.androidremotecontrolmcp.core.triggers.DEFAULT_TRIGGER_SLOTS
 import com.danielealbano.androidremotecontrolmcp.core.triggers.TriggerSlot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -87,7 +89,10 @@ class SwitchboardSettingsRepositoryTest {
         runTest(UnconfinedTestDispatcher()) {
             val repo = repository("slot")
             repo.mapTrigger(TriggerSlot.ESSENTIAL_LONG, "push_screen_to_pc")
-            val slots = repo.settings.first { it.triggerSlots[TriggerSlot.ESSENTIAL_LONG] == "push_screen_to_pc" }.triggerSlots
+            val slots =
+                repo.settings
+                    .first { it.triggerSlots[TriggerSlot.ESSENTIAL_LONG] == "push_screen_to_pc" }
+                    .triggerSlots
             assertEquals("push_screen_to_pc", slots[TriggerSlot.ESSENTIAL_LONG])
             assertEquals(DEFAULT_TRIGGER_SLOTS[TriggerSlot.SHORTCUT_2], slots[TriggerSlot.SHORTCUT_2])
         }

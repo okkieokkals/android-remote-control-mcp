@@ -9,7 +9,7 @@ import dagger.hilt.android.EntryPointAccessors
 /**
  * Transparent entry point for Automate flows, KeyMapper, floating shortcuts, or Quick Settings.
  * Example ADB / Flow launch:
- *   am start -a io.github.okkieokkals.switchboard.RUN_ACTION --es action_id push_screen_to_pc --es prompt "Summarize this"
+ * `am start -a io.github.okkieokkals.switchboard.RUN_ACTION --es action_id push_screen_to_pc`
  * Declare in AndroidManifest with android:theme="@android:style/Theme.Translucent.NoTitleBar".
  *
  * Resolves [TriggerBridge] from Hilt when glue has not assigned it yet, so a cold start still dispatches.

@@ -3,7 +3,7 @@ package com.danielealbano.androidremotecontrolmcp.core.triggers
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
-import com.danielealbano.androidremotecontrolmcp.core.settings.SafetyMode
+import com.danielealbano.androidremotecontrolmcp.core.safety.SafetyMode
 import com.danielealbano.androidremotecontrolmcp.core.settings.SwitchboardSettingsRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first

@@ -26,6 +26,11 @@ enum class SafetyMode {
             ASK_FIRST -> FULL_AUTO
             FULL_AUTO -> READ_ONLY
         }
+
+    companion object {
+        /** Stored as the enum name. Missing or unknown values stay Ask First. */
+        fun fromStored(raw: String?): SafetyMode = entries.firstOrNull { it.name == raw } ?: ASK_FIRST
+    }
 }
 
 enum class ActionRisk { READ, WRITE_APP_SETTING, WRITE_DEVICE_OR_UI, ELEVATED_SHELL }
@@ -83,6 +88,7 @@ class SafetyGateManager(
     private val _pendingQueue = MutableStateFlow<List<PendingApproval>>(emptyList())
     val pendingQueue: StateFlow<List<PendingApproval>> = _pendingQueue.asStateFlow()
 
+    @Suppress("ReturnCount")
     suspend fun evaluate(
         title: String,
         summary: String,

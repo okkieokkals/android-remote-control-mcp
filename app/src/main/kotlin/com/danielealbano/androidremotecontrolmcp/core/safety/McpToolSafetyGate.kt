@@ -129,7 +129,7 @@ private fun jsonString(
     arguments: JsonObject,
     key: String,
 ): String? {
-    val element = arguments[key] as? JsonPrimitive ?: return null
-    if (!element.isString) return null
-    return element.contentOrNull?.takeIf { it.isNotBlank() }
+    val element = arguments[key] as? JsonPrimitive
+    val text = element?.takeIf { it.isString }?.contentOrNull
+    return text?.takeIf { it.isNotBlank() }
 }

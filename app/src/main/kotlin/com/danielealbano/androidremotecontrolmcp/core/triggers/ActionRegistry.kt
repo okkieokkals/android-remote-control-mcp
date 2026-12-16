@@ -7,7 +7,7 @@ import android.os.Looper
 import android.service.quicksettings.TileService
 import android.util.Log
 import android.widget.Toast
-import com.danielealbano.androidremotecontrolmcp.core.settings.SafetyMode
+import com.danielealbano.androidremotecontrolmcp.core.safety.SafetyMode
 import com.danielealbano.androidremotecontrolmcp.core.settings.SwitchboardSettingsRepository
 import com.danielealbano.androidremotecontrolmcp.di.SwitchboardScope
 import kotlinx.coroutines.CoroutineScope

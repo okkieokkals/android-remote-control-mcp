@@ -56,7 +56,7 @@ object TriggerBridge {
  * Stays completely dormant while isEnabled() == false.
  * Nothing Phone (3) Essential Key sends keyCode == 0 and scanCode == 250.
  */
-@Suppress("LongParameterList", "ReturnCount", "MagicNumber")
+@Suppress("LongParameterList", "ReturnCount", "MagicNumber", "CyclomaticComplexMethod")
 class EssentialKeyGestureDetector(
     private val context: Context,
     private val scope: CoroutineScope,

@@ -98,6 +98,9 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/switchboard_shortcuts" />
         </activity>
 
         <!-- Share Target (receives content shared INTO the app via the Android share sheet) -->
@@ -228,6 +231,35 @@
         <receiver
             android:name=".services.shell.approval.ElevationApprovalReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".core.safety.SafetyApprovalReceiver"
+            android:exported="false" />
+
+        <!-- Automate, KeyMapper, and launcher shortcuts. No permission: any shortcut app must start it. -->
+        <activity
+            android:name=".core.triggers.ShortcutTriggerActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="${applicationId}.RUN_ACTION" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".core.triggers.SafetyModeTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_switchboard_tile"
+            android:label="@string/switchboard_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <provider
             android:name="rikka.shizuku.ShizukuProvider"

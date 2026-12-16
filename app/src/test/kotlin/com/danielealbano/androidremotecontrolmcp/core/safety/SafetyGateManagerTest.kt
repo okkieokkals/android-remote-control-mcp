@@ -255,15 +255,18 @@ class SafetyGateManagerTest {
         }
 
     @Test
-    fun `glue snippet declares the approval receiver not exported`() {
+    fun `manifest declares the approval receiver not exported`() {
         val file =
             listOf(
-                File("src/main/switchboard-manifest-additions.xml"),
-                File("app/src/main/switchboard-manifest-additions.xml"),
+                File("src/main/AndroidManifest.xml"),
+                File("app/src/main/AndroidManifest.xml"),
             ).first { it.isFile }
         val text = file.readText()
-        assertTrue(text.contains("com.danielealbano.androidremotecontrolmcp.core.safety.SafetyApprovalReceiver"))
-        assertTrue(text.contains("android:exported=\"false\""))
+        val receiver =
+            Regex(
+                """<receiver\s+android:name="\.core\.safety\.SafetyApprovalReceiver"\s+android:exported="false"\s*/>""",
+            )
+        assertTrue(receiver.containsMatchIn(text)) { text }
     }
 
     private fun gate(

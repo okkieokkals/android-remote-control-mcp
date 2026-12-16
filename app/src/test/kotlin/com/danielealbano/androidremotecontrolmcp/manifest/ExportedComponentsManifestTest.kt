@@ -144,11 +144,13 @@ class ExportedComponentsManifestTest {
          * Components that must stay reachable by any caller:
          * - `MainActivity` is the LAUNCHER entry point.
          * - `ShareReceiverActivity` is a share-sheet target, invoked by arbitrary sending apps.
+         * - `ShortcutTriggerActivity` is the RUN_ACTION entry for Automate, KeyMapper, and launcher shortcuts.
          */
         val INTENTIONALLY_PUBLIC =
             setOf(
                 ".ui.MainActivity",
                 ".ui.ShareReceiverActivity",
+                ".core.triggers.ShortcutTriggerActivity",
             )
     }
 }

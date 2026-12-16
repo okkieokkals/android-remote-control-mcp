@@ -14,9 +14,8 @@ object SafetyApprovalIntents {
 /**
  * Allow / Deny actions on the safety-approval notification.
  *
- * Not exported. The manifest entry lives in `switchboard-manifest-additions.xml` until glue merges it; a receiver
- * that is not in the manifest cannot be registered from code in a way that survives process death, so this class
- * does not call [Context.registerReceiver].
+ * Not exported. Declared in the manifest so notification actions survive process death. This class does not call
+ * [Context.registerReceiver].
  */
 @AndroidEntryPoint
 class SafetyApprovalReceiver : BroadcastReceiver() {

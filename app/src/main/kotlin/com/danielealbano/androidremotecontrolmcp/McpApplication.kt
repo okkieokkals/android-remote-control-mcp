@@ -4,6 +4,9 @@ import android.app.Application
 import android.content.Context
 import android.util.Log
 import androidx.hilt.work.HiltWorkerFactory
+import com.danielealbano.androidremotecontrolmcp.core.triggers.ActionDispatcher
+import com.danielealbano.androidremotecontrolmcp.core.triggers.SwitchboardShortcutManager
+import com.danielealbano.androidremotecontrolmcp.core.triggers.TriggerBridge
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.services.apps.AppIconCache
 import com.danielealbano.androidremotecontrolmcp.services.shell.ShizukuProviderSwitchImpl
@@ -33,6 +36,12 @@ class McpApplication :
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
 
+    @Inject
+    lateinit var switchboardActions: ActionDispatcher
+
+    @Inject
+    lateinit var switchboardShortcuts: SwitchboardShortcutManager
+
     // Android keeps channel names and descriptions in the language they were registered in
     private val channelLanguages = LanguageChangeCallback { context -> McpNotificationChannels.createAll(context) }
 
@@ -58,6 +67,11 @@ class McpApplication :
         // Flavor-specific one-time migrations (gms: geofence config → dedicated key), launched eagerly
         // on a background coroutine (non-blocking — must never stall onCreate). No-op in foss.
         runFlavorStartupMigrations(this)
+        // Cold-start RUN_ACTION intents (shortcuts, Automate, the QS tile) need the dispatcher
+        // and the dynamic shortcuts before the first activity runs. The approval channel is
+        // registered with the other channels below.
+        TriggerBridge.dispatcher = switchboardActions
+        switchboardShortcuts.ensureStarted()
         McpNotificationChannels.createAll(this)
         channelLanguages.register(this)
         configureOsmdroid()

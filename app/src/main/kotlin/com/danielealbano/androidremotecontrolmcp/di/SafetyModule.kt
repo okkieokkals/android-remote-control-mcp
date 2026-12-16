@@ -1,10 +1,10 @@
 package com.danielealbano.androidremotecontrolmcp.di
 
-import com.danielealbano.androidremotecontrolmcp.core.safety.InMemorySafetySettings
 import com.danielealbano.androidremotecontrolmcp.core.safety.McpToolSafetyGate
 import com.danielealbano.androidremotecontrolmcp.core.safety.SafetyApprovalNotifier
 import com.danielealbano.androidremotecontrolmcp.core.safety.SafetyGateManager
 import com.danielealbano.androidremotecontrolmcp.core.safety.SafetySettingsProvider
+import com.danielealbano.androidremotecontrolmcp.core.settings.SwitchboardSettingsRepository
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityServiceProvider
 import dagger.Module
 import dagger.Provides
@@ -13,14 +13,14 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 /**
- * Temporary Ask First defaults until session B's repository is bound as [SafetySettingsProvider].
+ * Binds the persisted switchboard settings as the gate's [SafetySettingsProvider].
  */
 @Module
 @InstallIn(SingletonComponent::class)
 object SafetyModule {
     @Provides
     @Singleton
-    fun provideSafetySettings(): SafetySettingsProvider = InMemorySafetySettings()
+    fun provideSafetySettings(repository: SwitchboardSettingsRepository): SafetySettingsProvider = repository
 
     @Provides
     @Singleton

@@ -4,6 +4,9 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import com.danielealbano.androidremotecontrolmcp.core.safety.DEFAULT_BLOCKED_PACKAGES
+import com.danielealbano.androidremotecontrolmcp.core.safety.SafetyMode
+import com.danielealbano.androidremotecontrolmcp.core.safety.SafetySettingsProvider
 import com.danielealbano.androidremotecontrolmcp.di.SwitchboardScope
 import com.danielealbano.androidremotecontrolmcp.di.SwitchboardSettingsDataStore
 import kotlinx.coroutines.CoroutineScope
@@ -19,10 +22,9 @@ import javax.inject.Singleton
 /**
  * Dedicated `switchboard_settings` Preferences DataStore.
  *
- * [safetyMode] and [blockedPackages] match the shape of session A's `SafetySettingsProvider`
- * (`Flow` of [SafetyMode], `Flow` of blocked package names) so glue can adapt this repository
- * without this module creating that interface. [safetyMode] is stored as the enum name.
- * Cached with [SharingStarted.Eagerly] so the safety gate can read [StateFlow.value] without suspending.
+ * Implements [SafetySettingsProvider] so the safety gate reads the persisted mode and blocked
+ * packages. [safetyMode] is stored as the enum name. Cached with [SharingStarted.Eagerly] so the
+ * gate can read [StateFlow.value] without suspending.
  */
 @Singleton
 @Suppress("TooManyFunctions")
@@ -31,14 +33,14 @@ class SwitchboardSettingsRepository
     constructor(
         @SwitchboardSettingsDataStore private val dataStore: DataStore<Preferences>,
         @SwitchboardScope private val scope: CoroutineScope,
-    ) {
+    ) : SafetySettingsProvider {
         val settings: StateFlow<SwitchboardSettings> =
             dataStore.data
                 .map { prefs -> decode(prefs) }
                 .stateIn(scope, SharingStarted.Eagerly, SwitchboardSettings())
 
-        val safetyMode: StateFlow<SafetyMode> = settings.mapState { it.safetyMode }
-        val blockedPackages: StateFlow<Set<String>> = settings.mapState { it.blockedPackages }
+        override val safetyMode: StateFlow<SafetyMode> = settings.mapState { it.safetyMode }
+        override val blockedPackages: StateFlow<Set<String>> = settings.mapState { it.blockedPackages }
         val pcEndpointUrl: StateFlow<String> = settings.mapState { it.pcEndpointUrl }
         val pcBearerToken: StateFlow<String> = settings.mapState { it.pcBearerToken }
         val cloudApiUrl: StateFlow<String> = settings.mapState { it.cloudApiUrl }
@@ -61,9 +63,11 @@ class SwitchboardSettingsRepository
 
         suspend fun setCloudModel(model: String) = editSettings { it.copy(cloudModel = model) }
 
-        suspend fun setEssentialKeyEnabled(enabled: Boolean) = editSettings { it.copy(essentialKeyEnabled = enabled) }
+        suspend fun setEssentialKeyEnabled(enabled: Boolean) =
+            editSettings { it.copy(essentialKeyEnabled = enabled) }
 
-        suspend fun setTriggerSlots(slots: Map<String, String>) = editSettings { it.copy(triggerSlots = LinkedHashMap(slots)) }
+        suspend fun setTriggerSlots(slots: Map<String, String>) =
+            editSettings { it.copy(triggerSlots = LinkedHashMap(slots)) }
 
         suspend fun mapTrigger(
             slot: String,
