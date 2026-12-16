@@ -30,12 +30,11 @@ object AndroidContainerSetup {
     private const val MEMORY_BYTES = 8L * 1024 * 1024 * 1024 // 8 GB
     private const val PIDS_LIMIT = 16_384L
 
-    internal const val APP_PACKAGE = "com.danielealbano.androidremotecontrolmcp.gms.debug"
+    internal const val APP_PACKAGE = "io.github.okkieokkals.switchboard.gms.debug"
 
-    // The E2E/OAuth broadcast ACTIONS are hardcoded in E2EConfigReceiver/OAuthApprovalTestReceiver using
-    // their source package (com.danielealbano.androidremotecontrolmcp.debug) — NOT the applicationId. They
-    // must be sent verbatim, independent of the flavor's applicationId suffix (…gms.debug).
-    private const val E2E_ACTION_BASE = "com.danielealbano.androidremotecontrolmcp.debug"
+    // E2E/OAuth broadcast actions are `<applicationId>.E2E_*` (BuildConfig.APPLICATION_ID), so the gms
+    // debug harness uses APP_PACKAGE as the action prefix. Class names stay on the Kotlin namespace.
+    private const val E2E_ACTION_BASE = APP_PACKAGE
     private const val CALCULATOR_APK_RESOURCE = "/simple-calculator.apk"
     private const val E2E_CONFIG_RECEIVER_CLASS =
         "com.danielealbano.androidremotecontrolmcp.debug.E2EConfigReceiver"

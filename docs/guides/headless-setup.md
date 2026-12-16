@@ -4,11 +4,10 @@ The app can be configured and controlled entirely from a computer with adb, with
 
 | Build | Application id |
 |---|---|
-| Release, both GMS and FOSS | `com.danielealbano.androidremotecontrolmcp` |
-| Debug, GMS | `com.danielealbano.androidremotecontrolmcp.gms.debug` |
-| Debug, FOSS | `com.danielealbano.androidremotecontrolmcp.foss.debug` |
+| Release, both GMS and FOSS, and FOSS debug | `io.github.okkieokkals.switchboard` |
+| Debug, GMS | `io.github.okkieokkals.switchboard.gms.debug` |
 
-Debug builds add their suffix to the application id while the class names stay the same, so the components of the accessibility service and the notification listener always use the package `com.danielealbano.androidremotecontrolmcp.services`, whatever the build.
+The gms debug build adds `.gms.debug` to the application id. Class names stay on `com.danielealbano.androidremotecontrolmcp`, so the accessibility service and the notification listener always use that package, whatever the build.
 
 ## Grant the permissions
 
@@ -75,9 +74,8 @@ The script below grants the runtime permissions of every tool, except the app li
 #!/usr/bin/env bash
 set -euo pipefail
 
-# The gms debug build; use com.danielealbano.androidremotecontrolmcp.foss.debug for the foss debug build,
-# or com.danielealbano.androidremotecontrolmcp for a release build
-APP_ID="com.danielealbano.androidremotecontrolmcp.gms.debug"
+# The gms debug build. foss debug and both release builds use io.github.okkieokkals.switchboard.
+APP_ID="io.github.okkieokkals.switchboard.gms.debug"
 
 ACCESSIBILITY_SERVICE="$APP_ID/com.danielealbano.androidremotecontrolmcp.services.accessibility.McpAccessibilityService"
 NOTIFICATION_LISTENER="$APP_ID/com.danielealbano.androidremotecontrolmcp.services.notifications.McpNotificationListenerService"
@@ -112,7 +110,7 @@ echo "Permissions granted for $APP_ID"
 
 ```bash
 # Which build is installed
-adb shell pm list packages | grep androidremotecontrolmcp
+adb shell pm list packages | grep switchboard
 
 # The runtime permissions granted
 adb shell dumpsys package <app-id> | grep -A40 "runtime permissions"
@@ -127,7 +125,7 @@ The broadcast below changes the settings it carries and leaves every other setti
 
 ```bash
 adb shell am broadcast \
-  -a com.danielealbano.androidremotecontrolmcp.ADB_CONFIGURE \
+  -a <app-id>.ADB_CONFIGURE \
   -n <app-id>/com.danielealbano.androidremotecontrolmcp.services.mcp.AdbConfigReceiver \
   --es bearer_token "my-secret-token" \
   --es binding_address "0.0.0.0" \

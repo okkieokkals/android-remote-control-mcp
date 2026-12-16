@@ -11,6 +11,7 @@ import android.graphics.Paint
 import android.net.Uri
 import android.provider.ContactsContract.RawContacts
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.BuildConfig
 import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +32,7 @@ import java.io.IOException
  * **Usage** (from an E2E test via adb):
  * ```
  * adb shell am broadcast \
- *   -a com.danielealbano.androidremotecontrolmcp.debug.E2E_CONTACT_PHOTO \
+ *   -a <app-id>.E2E_CONTACT_PHOTO \
  *   -n <app-id>/com.danielealbano.androidremotecontrolmcp.debug.E2EContactPhotoReceiver \
  *   --el raw_contact_id <id>
  * ```
@@ -85,7 +86,7 @@ class E2EContactPhotoReceiver : BroadcastReceiver() {
 
     companion object {
         private const val TAG = "E2E:ContactPhoto"
-        const val ACTION_E2E_CONTACT_PHOTO = "com.danielealbano.androidremotecontrolmcp.debug.E2E_CONTACT_PHOTO"
+        const val ACTION_E2E_CONTACT_PHOTO = "${BuildConfig.APPLICATION_ID}.E2E_CONTACT_PHOTO"
         private const val EXTRA_RAW_CONTACT_ID = "raw_contact_id"
         private const val PHOTO_SIZE = 256
         private const val JPEG_QUALITY = 90

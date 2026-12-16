@@ -33,7 +33,7 @@ private const val READ_ONLY_TYPE = "com.example.e2e.readonly"
 private const val CONTACTS_URI = "content://com.android.contacts"
 private const val PHOTO_RECEIVER =
     "${AndroidContainerSetup.APP_PACKAGE}/com.danielealbano.androidremotecontrolmcp.debug.E2EContactPhotoReceiver"
-private const val PHOTO_ACTION = "com.danielealbano.androidremotecontrolmcp.debug.E2E_CONTACT_PHOTO"
+private const val PHOTO_ACTION = "${AndroidContainerSetup.APP_PACKAGE}.E2E_CONTACT_PHOTO"
 private const val PHOTO_TIMEOUT_MS = 30_000L
 private const val POLL_MS = 500L
 

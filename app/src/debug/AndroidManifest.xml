@@ -11,7 +11,16 @@
         <receiver
             android:name=".debug.E2EConfigReceiver"
             android:exported="true"
-            android:permission="android.permission.DUMP" />
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="${applicationId}.E2E_CONFIGURE" />
+                <action android:name="${applicationId}.E2E_START_SERVER" />
+                <action android:name="${applicationId}.E2E_STOP_SERVER" />
+                <action android:name="${applicationId}.E2E_ARC_TUNNEL_ENROLL" />
+                <action android:name="${applicationId}.E2E_ARC_TUNNEL_QUERY" />
+                <action android:name="${applicationId}.E2E_ARC_TUNNEL_CHAIN_PROBE" />
+            </intent-filter>
+        </receiver>
 
         <!-- Debug-only: lets E2E tests approve a pending OAuth authorization. Absent from release. -->
         <!-- Gated on DUMP (adb-shell-only) for the same reason as E2EConfigReceiver above:
@@ -19,14 +28,22 @@
         <receiver
             android:name=".debug.OAuthApprovalTestReceiver"
             android:exported="true"
-            android:permission="android.permission.DUMP" />
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="${applicationId}.OAUTH_APPROVE" />
+            </intent-filter>
+        </receiver>
 
         <!-- Debug-only: gives a raw contact a photo for the contacts E2E test. Absent from release. -->
         <!-- Gated on DUMP (adb-shell-only) for the same reason as E2EConfigReceiver above. -->
         <receiver
             android:name=".debug.E2EContactPhotoReceiver"
             android:exported="true"
-            android:permission="android.permission.DUMP" />
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="${applicationId}.E2E_CONTACT_PHOTO" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

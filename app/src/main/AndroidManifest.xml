@@ -186,6 +186,11 @@
             android:name=".services.mcp.AdbConfigReceiver"
             android:exported="true"
             android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="${applicationId}.ADB_CONFIGURE" />
+                <action android:name="${applicationId}.ADB_START_SERVER" />
+                <action android:name="${applicationId}.ADB_STOP_SERVER" />
+            </intent-filter>
         </receiver>
 
         <!-- Event Channel Service -->

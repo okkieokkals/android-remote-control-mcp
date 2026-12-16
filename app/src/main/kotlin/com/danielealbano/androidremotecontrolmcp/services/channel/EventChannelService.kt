@@ -11,6 +11,7 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
+import com.danielealbano.androidremotecontrolmcp.BuildConfig
 import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ChannelConnectionStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.EventChannelConfig
@@ -289,12 +290,12 @@ class EventChannelService : Service() {
     }
 
     companion object {
-        const val ACTION_START = "com.danielealbano.androidremotecontrolmcp.channel.START"
-        const val ACTION_STOP = "com.danielealbano.androidremotecontrolmcp.channel.STOP"
-        const val ACTION_GEOFENCE_EVENT = "com.danielealbano.androidremotecontrolmcp.channel.GEOFENCE_EVENT"
+        const val ACTION_START = "${BuildConfig.APPLICATION_ID}.channel.START"
+        const val ACTION_STOP = "${BuildConfig.APPLICATION_ID}.channel.STOP"
+        const val ACTION_GEOFENCE_EVENT = "${BuildConfig.APPLICATION_ID}.channel.GEOFENCE_EVENT"
 
         /** Re-reads the event sources and the foreground service type of a running channel; idempotent. */
-        const val ACTION_REFRESH_SOURCES = "com.danielealbano.androidremotecontrolmcp.channel.REFRESH_SOURCES"
+        const val ACTION_REFRESH_SOURCES = "${BuildConfig.APPLICATION_ID}.channel.REFRESH_SOURCES"
 
         /** True when the app's UI starts the channel, so the location type is allowed without background location. */
         const val EXTRA_FROM_UI = "from_ui"

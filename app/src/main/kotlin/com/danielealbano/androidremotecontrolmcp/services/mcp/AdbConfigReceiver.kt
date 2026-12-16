@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.BuildConfig
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProvider
@@ -43,7 +44,7 @@ import javax.inject.Inject
  * ```
  * # Configure settings (all extras are optional — only provided ones are updated)
  * adb shell am broadcast \
- *   -a com.danielealbano.androidremotecontrolmcp.ADB_CONFIGURE \
+ *   -a <app-id>.ADB_CONFIGURE \
  *   -n <app-id>/com.danielealbano.androidremotecontrolmcp.services.mcp.AdbConfigReceiver \
  *   --es bearer_token "my-secret-token" \
  *   --es binding_address "0.0.0.0" \
@@ -73,19 +74,18 @@ import javax.inject.Inject
  *
  * # Start the MCP server
  * adb shell am broadcast \
- *   -a com.danielealbano.androidremotecontrolmcp.ADB_START_SERVER \
+ *   -a <app-id>.ADB_START_SERVER \
  *   -n <app-id>/com.danielealbano.androidremotecontrolmcp.services.mcp.AdbConfigReceiver
  *
  * # Stop the MCP server
  * adb shell am broadcast \
- *   -a com.danielealbano.androidremotecontrolmcp.ADB_STOP_SERVER \
+ *   -a <app-id>.ADB_STOP_SERVER \
  *   -n <app-id>/com.danielealbano.androidremotecontrolmcp.services.mcp.AdbConfigReceiver
  * ```
  *
  * Where `<app-id>` is:
- * - Debug, gms flavor: `com.danielealbano.androidremotecontrolmcp.gms.debug`
- * - Debug, foss flavor: `com.danielealbano.androidremotecontrolmcp.foss.debug`
- * - Release (both flavors): `com.danielealbano.androidremotecontrolmcp`
+ * - Debug, gms flavor: `io.github.okkieokkals.switchboard.gms.debug`
+ * - Debug, foss flavor, and release (both flavors): `io.github.okkieokkals.switchboard`
  */
 @AndroidEntryPoint
 class AdbConfigReceiver : BroadcastReceiver() {
@@ -135,8 +135,8 @@ class AdbConfigReceiver : BroadcastReceiver() {
         private const val TAG = "MCP:AdbConfigReceiver"
         private const val HANDLER_TIMEOUT_MS = 10_000L
 
-        const val ACTION_CONFIGURE = "com.danielealbano.androidremotecontrolmcp.ADB_CONFIGURE"
-        const val ACTION_START_SERVER = "com.danielealbano.androidremotecontrolmcp.ADB_START_SERVER"
-        const val ACTION_STOP_SERVER = "com.danielealbano.androidremotecontrolmcp.ADB_STOP_SERVER"
+        const val ACTION_CONFIGURE = "${BuildConfig.APPLICATION_ID}.ADB_CONFIGURE"
+        const val ACTION_START_SERVER = "${BuildConfig.APPLICATION_ID}.ADB_START_SERVER"
+        const val ACTION_STOP_SERVER = "${BuildConfig.APPLICATION_ID}.ADB_STOP_SERVER"
     }
 }

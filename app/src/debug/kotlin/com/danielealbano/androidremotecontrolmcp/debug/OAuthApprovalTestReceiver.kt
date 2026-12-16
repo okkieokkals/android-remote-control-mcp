@@ -33,19 +33,19 @@ import javax.inject.Inject
  * ```
  * # Approve a specific pending request
  * adb shell am broadcast \
- *   -a com.danielealbano.androidremotecontrolmcp.debug.OAUTH_APPROVE \
+ *   -a <app-id>.OAUTH_APPROVE \
  *   -n <app-id>/com.danielealbano.androidremotecontrolmcp.debug.OAuthApprovalTestReceiver \
  *   --es approval_id "<id>"
  *
  * # Or approve all currently-pending requests (omit approval_id)
  * adb shell am broadcast \
- *   -a com.danielealbano.androidremotecontrolmcp.debug.OAUTH_APPROVE \
+ *   -a <app-id>.OAUTH_APPROVE \
  *   -n <app-id>/com.danielealbano.androidremotecontrolmcp.debug.OAuthApprovalTestReceiver
  * ```
  *
- * Where `<app-id>` is `com.danielealbano.androidremotecontrolmcp.gms.debug` (gms flavor) or
- * `com.danielealbano.androidremotecontrolmcp.foss.debug` (foss flavor): this receiver exists only in debug builds.
- * The actions keep the receiver's source package (`com.danielealbano.androidremotecontrolmcp.debug`).
+ * Where `<app-id>` is `io.github.okkieokkals.switchboard.gms.debug` (gms debug) or
+ * `io.github.okkieokkals.switchboard` (foss debug): this receiver exists only in debug builds.
+ * The action is `<app-id>.OAUTH_APPROVE`.
  */
 @AndroidEntryPoint
 class OAuthApprovalTestReceiver : BroadcastReceiver() {
@@ -78,7 +78,7 @@ class OAuthApprovalTestReceiver : BroadcastReceiver() {
 
     companion object {
         private const val TAG = "E2E:OAuthApproval"
-        const val ACTION_APPROVE = "com.danielealbano.androidremotecontrolmcp.debug.OAUTH_APPROVE"
+        const val ACTION_APPROVE = "${BuildConfig.APPLICATION_ID}.OAUTH_APPROVE"
         const val EXTRA_APPROVAL_ID = "approval_id"
     }
 }

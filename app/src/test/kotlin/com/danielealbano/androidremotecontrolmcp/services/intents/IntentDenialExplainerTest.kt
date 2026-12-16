@@ -116,7 +116,7 @@ class IntentDenialExplainerTest {
             "from ProcessRecord{1a2b 12345:$APP/u0a123} (pid=12345, uid=10123) requires $permission"
 
     private companion object {
-        const val APP = "com.danielealbano.androidremotecontrolmcp"
+        const val APP = "io.github.okkieokkals.switchboard"
         const val FALLBACK = "Permission denied: not allowed to start component"
         const val ALARM = "com.android.alarm.permission.SET_ALARM"
         const val DECLARED_NORMAL = "android.permission.KILL_BACKGROUND_PROCESSES"

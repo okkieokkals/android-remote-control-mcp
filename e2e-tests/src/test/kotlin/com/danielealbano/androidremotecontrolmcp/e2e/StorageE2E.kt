@@ -14,7 +14,7 @@ import java.util.Base64
  * Fixture names MUST NOT contain double quotes, backticks, or '$' (double-quote shell quoting).
  */
 object StorageE2E {
-    const val APP_PACKAGE = "com.danielealbano.androidremotecontrolmcp.gms.debug"
+    const val APP_PACKAGE = "io.github.okkieokkals.switchboard.gms.debug"
     const val PERM_IMAGES = "android.permission.READ_MEDIA_IMAGES"
     const val PERM_VIDEO = "android.permission.READ_MEDIA_VIDEO"
     const val PERM_AUDIO = "android.permission.READ_MEDIA_AUDIO"
@@ -22,7 +22,7 @@ object StorageE2E {
     /** Platform permission backing Android 14+ partial photo access (API 34+ only). */
     const val PERM_VISUAL_USER_SELECTED = "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
     private const val SDCARD = "/storage/emulated/0"
-    private const val E2E_ACTION_BASE = "com.danielealbano.androidremotecontrolmcp.debug"
+    private const val E2E_ACTION_BASE = APP_PACKAGE
     private const val E2E_CONFIG_RECEIVER =
         "$APP_PACKAGE/com.danielealbano.androidremotecontrolmcp.debug.E2EConfigReceiver"
 

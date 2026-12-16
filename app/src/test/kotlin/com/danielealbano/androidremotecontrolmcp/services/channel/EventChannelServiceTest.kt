@@ -169,7 +169,7 @@ class EventChannelServiceTest {
         @Test
         fun `ACTION_START is correctly defined`() {
             assertEquals(
-                "com.danielealbano.androidremotecontrolmcp.channel.START",
+                "${com.danielealbano.androidremotecontrolmcp.BuildConfig.APPLICATION_ID}.channel.START",
                 EventChannelService.ACTION_START,
             )
         }
@@ -177,7 +177,7 @@ class EventChannelServiceTest {
         @Test
         fun `ACTION_STOP is correctly defined`() {
             assertEquals(
-                "com.danielealbano.androidremotecontrolmcp.channel.STOP",
+                "${com.danielealbano.androidremotecontrolmcp.BuildConfig.APPLICATION_ID}.channel.STOP",
                 EventChannelService.ACTION_STOP,
             )
         }
@@ -185,7 +185,7 @@ class EventChannelServiceTest {
         @Test
         fun `ACTION_GEOFENCE_EVENT is correctly defined`() {
             assertEquals(
-                "com.danielealbano.androidremotecontrolmcp.channel.GEOFENCE_EVENT",
+                "${com.danielealbano.androidremotecontrolmcp.BuildConfig.APPLICATION_ID}.channel.GEOFENCE_EVENT",
                 EventChannelService.ACTION_GEOFENCE_EVENT,
             )
         }

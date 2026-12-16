@@ -640,12 +640,12 @@ Local development requires Android SDK, emulator/device, and standard Android de
 
 ### APK building
 - **Debug APK**: Build with `make build` or `./gradlew assembleDebug`.
-  - Application ID: `com.danielealbano.androidremotecontrolmcp.gms.debug` (gms flavor) or `com.danielealbano.androidremotecontrolmcp.foss.debug` (foss flavor).
+  - Application ID: `io.github.okkieokkals.switchboard.gms.debug` (gms flavor) or `io.github.okkieokkals.switchboard` (foss flavor; same id as release).
   - Debuggable: true.
   - Minify: false.
   - Signed with debug keystore.
 - **Release APK**: Build with `make build-release` or `./gradlew assembleRelease`.
-  - Application ID: `com.danielealbano.androidremotecontrolmcp`.
+  - Application ID: `io.github.okkieokkals.switchboard`.
   - Debuggable: false.
   - Minify: false (open source with GPL-3.0-or-later license, no ProGuard/R8).
   - Signed with release keystore (if configured in `keystore.properties`).

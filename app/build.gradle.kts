@@ -217,7 +217,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.danielealbano.androidremotecontrolmcp"
+        applicationId = "io.github.okkieokkals.switchboard"
         minSdk = 33
         targetSdk = 34
         versionCode = versionCodeProp
@@ -225,8 +225,8 @@ android {
     }
 
     // Distribution flavors: `gms` (full app, GitHub/Play) and `foss` (F-Droid, no Google Play Services).
-    // Release applicationId is identical for both flavors; debug builds get a per-flavor suffix (set via the
-    // variant API in androidComponents below) so gms/foss debug builds can be installed side-by-side.
+    // Release applicationId is identical for both flavors. gms debug gets a suffix (androidComponents
+    // below). foss debug keeps the release applicationId exactly.
     flavorDimensions += "distribution"
     productFlavors {
         create("gms") { dimension = "distribution" }
@@ -251,8 +251,7 @@ android {
 
     buildTypes {
         debug {
-            // Debug applicationId is set per-flavor via the variant API (androidComponents below) so it becomes
-            // `…mcp.<flavor>.debug`, keeping the release applicationId identical across flavors.
+            // gms debug applicationId is set in androidComponents. foss debug stays the release applicationId.
             isDebuggable = true
             isMinifyEnabled = false
         }
@@ -496,12 +495,14 @@ val generateLocationDb =
     }
 
 androidComponents {
-    // Per-flavor debug applicationId (`…mcp.gms.debug` / `…mcp.foss.debug`) so both debug builds coexist, while
-    // the release applicationId stays identical across flavors (`com.danielealbano.androidremotecontrolmcp`).
+    // gms debug is `io.github.okkieokkals.switchboard.gms.debug`. foss debug is exactly the release id
+    // `io.github.okkieokkals.switchboard` (no `.foss.debug` suffix).
     onVariants(selector().withBuildType("debug")) { variant ->
-        variant.applicationId.set(
-            "com.danielealbano.androidremotecontrolmcp.${variant.flavorName}.debug",
-        )
+        if (variant.flavorName == "gms") {
+            variant.applicationId.set("io.github.okkieokkals.switchboard.gms.debug")
+        } else {
+            variant.applicationId.set("io.github.okkieokkals.switchboard")
+        }
     }
     onVariants { variant ->
         // Registered as a generated assets source — the generation runs only for variants that package

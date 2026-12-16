@@ -13,8 +13,10 @@
 ANDROID_HOME ?= $(HOME)/Android/Sdk
 GRADLE := ./gradlew
 ADB := adb
-APP_ID := com.danielealbano.androidremotecontrolmcp
-# The gms debug build that `make install` installs (the foss debug build is $(APP_ID).foss.debug).
+APP_ID := io.github.okkieokkals.switchboard
+# Java/Kotlin namespace. Component class names use this, not APP_ID.
+NAMESPACE := com.danielealbano.androidremotecontrolmcp
+# The gms debug build that `make install` installs. foss debug applicationId is exactly $(APP_ID).
 APP_ID_DEBUG := $(APP_ID).gms.debug
 EMULATOR_NAME := mcp_test_emulator
 EMULATOR_DEVICE := pixel_6
@@ -267,7 +269,7 @@ grant-permissions: ## Grant permissions via adb (accessibility + notification li
 APP_ID_TARGET ?= $(APP_ID_DEBUG)
 
 start-server: ## Launch MainActivity on device (debug build by default)
-	$(ADB) shell am start -n $(APP_ID_TARGET)/$(APP_ID).ui.MainActivity
+	$(ADB) shell am start -n $(APP_ID_TARGET)/$(NAMESPACE).ui.MainActivity
 
 forward-port: ## Set up adb port forwarding (device -> host)
 	$(ADB) forward tcp:$(DEFAULT_PORT) tcp:$(DEFAULT_PORT)

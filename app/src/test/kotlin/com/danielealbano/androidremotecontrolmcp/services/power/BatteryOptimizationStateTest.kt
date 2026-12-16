@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class BatteryOptimizationStateTest {
-    private val packageName = "com.danielealbano.androidremotecontrolmcp"
+    private val packageName = "io.github.okkieokkals.switchboard"
 
     private fun context(exempt: Boolean): Context {
         val powerManager =

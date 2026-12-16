@@ -737,14 +737,13 @@ HomeScreen contains a TopAppBar, then a scrollable layout with: ServerStatusCard
 
 Two product flavors under the `distribution` dimension: **`gms`** (full app, GitHub/Play — includes Google
 Play Services location + geofencing) and **`foss`** (F-Droid — no Google Play Services; `get_location` uses the
-framework `LocationManager` and geofencing is excluded). The release applicationId is identical across flavors;
-debug builds get a per-flavor suffix so both can be installed side by side.
+framework `LocationManager` and geofencing is excluded). The release applicationId is identical across flavors. gms debug adds `.gms.debug`. foss debug uses the release id exactly, so it does not install beside the release build.
 
 | Variant | Application ID | Debuggable | Minify | Logging |
 |---------|---------------|-----------|--------|---------|
-| gmsDebug | `com.danielealbano.androidremotecontrolmcp.gms.debug` | true | false | Verbose |
-| fossDebug | `com.danielealbano.androidremotecontrolmcp.foss.debug` | true | false | Verbose |
-| gmsRelease / fossRelease | `com.danielealbano.androidremotecontrolmcp` | false | false (open source) | Info+ |
+| gmsDebug | `io.github.okkieokkals.switchboard.gms.debug` | true | false | Verbose |
+| fossDebug | `io.github.okkieokkals.switchboard` | true | false | Verbose |
+| gmsRelease / fossRelease | `io.github.okkieokkals.switchboard` | false | false (open source) | Info+ |
 
 ### Versioning
 

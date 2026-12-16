@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.InetAddresses
 import android.util.Base64
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.BuildConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
@@ -51,7 +52,7 @@ import javax.inject.Inject
  * ```
  * # Configure settings
  * adb shell am broadcast \
- *   -a com.danielealbano.androidremotecontrolmcp.debug.E2E_CONFIGURE \
+ *   -a <app-id>.E2E_CONFIGURE \
  *   -n <app-id>/com.danielealbano.androidremotecontrolmcp.debug.E2EConfigReceiver \
  *   --es bearer_token "test-token-uuid" \
  *   --es binding_address "0.0.0.0" \
@@ -64,12 +65,12 @@ import javax.inject.Inject
  *
  * # Start the MCP server (runs inside app process, avoids exported=false restriction)
  * adb shell am broadcast \
- *   -a com.danielealbano.androidremotecontrolmcp.debug.E2E_START_SERVER \
+ *   -a <app-id>.E2E_START_SERVER \
  *   -n <app-id>/com.danielealbano.androidremotecontrolmcp.debug.E2EConfigReceiver
  *
  * # Stop the MCP server
  * adb shell am broadcast \
- *   -a com.danielealbano.androidremotecontrolmcp.debug.E2E_STOP_SERVER \
+ *   -a <app-id>.E2E_STOP_SERVER \
  *   -n <app-id>/com.danielealbano.androidremotecontrolmcp.debug.E2EConfigReceiver
  *
  * # Free E2E tunnel: configure (override + trusted CA are debug-only; "-" clears a string extra),
@@ -85,9 +86,9 @@ import javax.inject.Inject
  * adb shell am broadcast -a ....E2E_ARC_TUNNEL_CHAIN_PROBE -n ...
  * ```
  *
- * Where `<app-id>` is `com.danielealbano.androidremotecontrolmcp.gms.debug` (gms flavor) or
- * `com.danielealbano.androidremotecontrolmcp.foss.debug` (foss flavor): this receiver exists only in debug builds.
- * The actions keep the receiver's source package (`com.danielealbano.androidremotecontrolmcp.debug`).
+ * Where `<app-id>` is `io.github.okkieokkals.switchboard.gms.debug` (gms debug) or
+ * `io.github.okkieokkals.switchboard` (foss debug): this receiver exists only in debug builds.
+ * Actions use that application id (`<app-id>.E2E_*`), not the Kotlin namespace.
  */
 @AndroidEntryPoint
 class E2EConfigReceiver : BroadcastReceiver() {
@@ -378,13 +379,13 @@ class E2EConfigReceiver : BroadcastReceiver() {
 
     companion object {
         private const val TAG = "E2E:ConfigReceiver"
-        const val ACTION_E2E_CONFIGURE = "com.danielealbano.androidremotecontrolmcp.debug.E2E_CONFIGURE"
-        const val ACTION_E2E_START_SERVER = "com.danielealbano.androidremotecontrolmcp.debug.E2E_START_SERVER"
-        const val ACTION_E2E_STOP_SERVER = "com.danielealbano.androidremotecontrolmcp.debug.E2E_STOP_SERVER"
-        const val ACTION_E2E_ARC_TUNNEL_ENROLL = "com.danielealbano.androidremotecontrolmcp.debug.E2E_ARC_TUNNEL_ENROLL"
-        const val ACTION_E2E_ARC_TUNNEL_QUERY = "com.danielealbano.androidremotecontrolmcp.debug.E2E_ARC_TUNNEL_QUERY"
+        const val ACTION_E2E_CONFIGURE = "${BuildConfig.APPLICATION_ID}.E2E_CONFIGURE"
+        const val ACTION_E2E_START_SERVER = "${BuildConfig.APPLICATION_ID}.E2E_START_SERVER"
+        const val ACTION_E2E_STOP_SERVER = "${BuildConfig.APPLICATION_ID}.E2E_STOP_SERVER"
+        const val ACTION_E2E_ARC_TUNNEL_ENROLL = "${BuildConfig.APPLICATION_ID}.E2E_ARC_TUNNEL_ENROLL"
+        const val ACTION_E2E_ARC_TUNNEL_QUERY = "${BuildConfig.APPLICATION_ID}.E2E_ARC_TUNNEL_QUERY"
         const val ACTION_E2E_ARC_TUNNEL_CHAIN_PROBE =
-            "com.danielealbano.androidremotecontrolmcp.debug.E2E_ARC_TUNNEL_CHAIN_PROBE"
+            "${BuildConfig.APPLICATION_ID}.E2E_ARC_TUNNEL_CHAIN_PROBE"
         private const val CLEAR = "-"
         private const val EXTRA_TUNNEL_ENABLED = "tunnel_enabled"
         private const val EXTRA_TUNNEL_LOCAL_PORT = "tunnel_local_port"

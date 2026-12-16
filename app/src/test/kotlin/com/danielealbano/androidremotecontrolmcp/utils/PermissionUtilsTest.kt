@@ -29,7 +29,7 @@ class PermissionUtilsTest {
     @BeforeEach
     fun setUp() {
         every { mockContext.contentResolver } returns mockContentResolver
-        every { mockContext.packageName } returns "com.danielealbano.androidremotecontrolmcp"
+        every { mockContext.packageName } returns "io.github.okkieokkals.switchboard"
         mockkStatic(Settings.Secure::class)
     }
 
@@ -44,7 +44,7 @@ class PermissionUtilsTest {
         @Test
         fun `returns true when service is in enabled list`() {
             val serviceName =
-                "com.danielealbano.androidremotecontrolmcp/" +
+                "io.github.okkieokkals.switchboard/" +
                     "com.danielealbano.androidremotecontrolmcp.services.accessibility.McpAccessibilityService"
             every {
                 Settings.Secure.getString(mockContentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
@@ -81,13 +81,15 @@ class PermissionUtilsTest {
         }
 
         @Test
-        fun `returns true when service is enabled via short-form component name`() {
+        fun `returns false when short-form is relative to the applicationId`() {
+            // A leading dot is resolved against the applicationId (AOSP ComponentName). The service
+            // class stays in the namespace, so this encoding is a different class.
             every {
                 Settings.Secure.getString(mockContentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-            } returns "com.danielealbano.androidremotecontrolmcp/" +
+            } returns "io.github.okkieokkals.switchboard/" +
                 ".services.accessibility.McpAccessibilityService"
 
-            assertTrue(
+            assertFalse(
                 PermissionUtils.isAccessibilityServiceEnabled(
                     mockContext,
                     McpAccessibilityService::class.java,
@@ -96,14 +98,14 @@ class PermissionUtilsTest {
         }
 
         @Test
-        fun `returns true when short-form service is among multiple entries`() {
+        fun `returns false when short-form among other entries is relative to the applicationId`() {
             every {
                 Settings.Secure.getString(mockContentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
             } returns "com.other.package/com.other.Service:" +
-                "com.danielealbano.androidremotecontrolmcp/" +
+                "io.github.okkieokkals.switchboard/" +
                 ".services.accessibility.McpAccessibilityService"
 
-            assertTrue(
+            assertFalse(
                 PermissionUtils.isAccessibilityServiceEnabled(
                     mockContext,
                     McpAccessibilityService::class.java,
@@ -129,7 +131,7 @@ class PermissionUtilsTest {
         fun `returns false for entry with empty class part`() {
             every {
                 Settings.Secure.getString(mockContentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-            } returns "com.danielealbano.androidremotecontrolmcp/"
+            } returns "io.github.okkieokkals.switchboard/"
 
             assertFalse(
                 PermissionUtils.isAccessibilityServiceEnabled(
@@ -157,7 +159,7 @@ class PermissionUtilsTest {
         fun `returns false when short-form resolves to a different class in the same package`() {
             every {
                 Settings.Secure.getString(mockContentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-            } returns "com.danielealbano.androidremotecontrolmcp/.services.accessibility.OtherService"
+            } returns "io.github.okkieokkals.switchboard/.services.accessibility.OtherService"
 
             assertFalse(
                 PermissionUtils.isAccessibilityServiceEnabled(
@@ -171,7 +173,7 @@ class PermissionUtilsTest {
         fun `returns false when the class name casing differs`() {
             every {
                 Settings.Secure.getString(mockContentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-            } returns "com.danielealbano.androidremotecontrolmcp/" +
+            } returns "io.github.okkieokkals.switchboard/" +
                 "com.danielealbano.androidremotecontrolmcp.services.accessibility.MCPAccessibilityService"
 
             assertFalse(
@@ -186,7 +188,7 @@ class PermissionUtilsTest {
         fun `returns false for entry with a duplicated component separator`() {
             every {
                 Settings.Secure.getString(mockContentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-            } returns "com.danielealbano.androidremotecontrolmcp//" +
+            } returns "io.github.okkieokkals.switchboard//" +
                 "services.accessibility.McpAccessibilityService"
 
             assertFalse(
@@ -201,7 +203,7 @@ class PermissionUtilsTest {
         fun `returns false for entry with a component separator inside the class part`() {
             every {
                 Settings.Secure.getString(mockContentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-            } returns "com.danielealbano.androidremotecontrolmcp/" +
+            } returns "io.github.okkieokkals.switchboard/" +
                 "services/accessibility.McpAccessibilityService"
 
             assertFalse(
@@ -227,13 +229,13 @@ class PermissionUtilsTest {
         }
 
         @Test
-        fun `returns true when short-form service follows an empty leading entry`() {
+        fun `returns false when short-form after an empty entry is relative to the applicationId`() {
             every {
                 Settings.Secure.getString(mockContentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-            } returns ":com.danielealbano.androidremotecontrolmcp/" +
+            } returns ":io.github.okkieokkals.switchboard/" +
                 ".services.accessibility.McpAccessibilityService"
 
-            assertTrue(
+            assertFalse(
                 PermissionUtils.isAccessibilityServiceEnabled(
                     mockContext,
                     McpAccessibilityService::class.java,
@@ -338,7 +340,7 @@ class PermissionUtilsTest {
         @Test
         fun `returns true when service is in enabled_notification_listeners`() {
             val serviceName =
-                "com.danielealbano.androidremotecontrolmcp/" +
+                "io.github.okkieokkals.switchboard/" +
                     "com.danielealbano.androidremotecontrolmcp.services.notifications.McpNotificationListenerService"
             every {
                 Settings.Secure.getString(mockContentResolver, "enabled_notification_listeners")
@@ -353,13 +355,13 @@ class PermissionUtilsTest {
         }
 
         @Test
-        fun `returns true when service is enabled via short-form component name`() {
+        fun `returns false when short-form is relative to the applicationId`() {
             every {
                 Settings.Secure.getString(mockContentResolver, "enabled_notification_listeners")
-            } returns "com.danielealbano.androidremotecontrolmcp/" +
+            } returns "io.github.okkieokkals.switchboard/" +
                 ".services.notifications.McpNotificationListenerService"
 
-            assertTrue(
+            assertFalse(
                 PermissionUtils.isNotificationListenerEnabled(
                     mockContext,
                     McpNotificationListenerService::class.java,
@@ -368,16 +370,14 @@ class PermissionUtilsTest {
         }
 
         @Test
-        fun `returns true when short-form service follows a non-matching and an empty entry`() {
-            // The non-matching entry and the empty entry precede the match, so `any`
-            // must evaluate both (including componentMatches("")) before matching.
+        fun `returns false when short-form after other entries is relative to the applicationId`() {
             every {
                 Settings.Secure.getString(mockContentResolver, "enabled_notification_listeners")
             } returns "com.other.package/com.other.Service::" +
-                "com.danielealbano.androidremotecontrolmcp/" +
+                "io.github.okkieokkals.switchboard/" +
                 ".services.notifications.McpNotificationListenerService"
 
-            assertTrue(
+            assertFalse(
                 PermissionUtils.isNotificationListenerEnabled(
                     mockContext,
                     McpNotificationListenerService::class.java,
@@ -389,7 +389,7 @@ class PermissionUtilsTest {
         fun `returns false when the class name casing differs`() {
             every {
                 Settings.Secure.getString(mockContentResolver, "enabled_notification_listeners")
-            } returns "com.danielealbano.androidremotecontrolmcp/" +
+            } returns "io.github.okkieokkals.switchboard/" +
                 "com.danielealbano.androidremotecontrolmcp.services.notifications.MCPNotificationListenerService"
 
             assertFalse(

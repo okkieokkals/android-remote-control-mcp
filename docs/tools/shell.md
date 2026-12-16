@@ -78,7 +78,7 @@ Starts a command in the background and returns its fields without waiting for it
 | `timeout_minutes` | integer | The default background timeout | The minutes after which the command is stopped, from 1 to the maximum background timeout |
 
 ```json
-{ "command": "logcat -v time", "workdir": "/storage/emulated/0/Android/data/com.danielealbano.androidremotecontrolmcp/cache/shell", "timeout_minutes": 5 }
+{ "command": "logcat -v time", "workdir": "/storage/emulated/0/Android/data/io.github.okkieokkals.switchboard/cache/shell", "timeout_minutes": 5 }
 ```
 
 ## `android_shell_output`
