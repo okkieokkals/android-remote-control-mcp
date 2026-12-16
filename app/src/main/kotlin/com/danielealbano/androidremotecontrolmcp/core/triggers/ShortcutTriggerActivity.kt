@@ -1,0 +1,44 @@
+package com.danielealbano.androidremotecontrolmcp.core.triggers
+
+import android.app.Activity
+import android.os.Bundle
+import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.di.SwitchboardTriggerEntryPoint
+import dagger.hilt.android.EntryPointAccessors
+
+/**
+ * Transparent entry point for Automate flows, KeyMapper, floating shortcuts, or Quick Settings.
+ * Example ADB / Flow launch:
+ *   am start -a io.github.okkieokkals.switchboard.RUN_ACTION --es action_id push_screen_to_pc --es prompt "Summarize this"
+ * Declare in AndroidManifest with android:theme="@android:style/Theme.Translucent.NoTitleBar".
+ *
+ * Resolves [TriggerBridge] from Hilt when glue has not assigned it yet, so a cold start still dispatches.
+ */
+class ShortcutTriggerActivity : Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val actionId = readActionId(intent)
+        val prompt = intent?.getStringExtra(EXTRA_PROMPT)
+        val target = intent?.getStringExtra(EXTRA_TARGET)
+        if (!actionId.isNullOrBlank()) {
+            resolveDispatcher()?.dispatch(actionId, prompt, target)
+        }
+        finish()
+    }
+
+    private fun resolveDispatcher(): ActionDispatcher? {
+        TriggerBridge.dispatcher?.let { return it }
+        val resolved =
+            runCatching {
+                EntryPointAccessors
+                    .fromApplication(applicationContext, SwitchboardTriggerEntryPoint::class.java)
+                    .actionDispatcher()
+            }.onFailure { error ->
+                Log.w(TRIGGER_LOG_TAG, "No action dispatcher for cold start", error)
+            }.getOrNull()
+        if (resolved != null) {
+            TriggerBridge.dispatcher = resolved
+        }
+        return resolved
+    }
+}

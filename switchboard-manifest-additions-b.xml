@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Glue snippet for app/src/main/AndroidManifest.xml. Do not merge automatically.
+  ShortcutTriggerActivity is exported with no permission so Automate and KeyMapper can start it.
+  Add ".core.triggers.ShortcutTriggerActivity" to INTENTIONALLY_PUBLIC in
+  ExportedComponentsManifestTest, with that rationale, or the exported-component test fails.
+  Static shortcut meta-data belongs on the LAUNCHER activity (.ui.MainActivity), not here:
+    <meta-data android:name="android.app.shortcuts" android:resource="@xml/switchboard_shortcuts" />
+  Dynamic shortcuts are published by SwitchboardShortcutManager and do not need that meta-data.
+-->
+<activity
+    android:name=".core.triggers.ShortcutTriggerActivity"
+    android:excludeFromRecents="true"
+    android:exported="true"
+    android:noHistory="true"
+    android:taskAffinity=""
+    android:theme="@android:style/Theme.Translucent.NoTitleBar">
+    <intent-filter>
+        <action android:name="io.github.okkieokkals.switchboard.RUN_ACTION" />
+        <category android:name="android.intent.category.DEFAULT" />
+    </intent-filter>
+</activity>
+
+<service
+    android:name=".core.triggers.SafetyModeTileService"
+    android:exported="true"
+    android:icon="@drawable/ic_switchboard_tile"
+    android:label="@string/switchboard_tile_label"
+    android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+    <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+    </intent-filter>
+</service>

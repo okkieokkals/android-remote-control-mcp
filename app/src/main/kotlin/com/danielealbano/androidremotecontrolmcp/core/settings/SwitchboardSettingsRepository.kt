@@ -1,0 +1,123 @@
+package com.danielealbano.androidremotecontrolmcp.core.settings
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import com.danielealbano.androidremotecontrolmcp.di.SwitchboardScope
+import com.danielealbano.androidremotecontrolmcp.di.SwitchboardSettingsDataStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
+import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Dedicated `switchboard_settings` Preferences DataStore.
+ *
+ * [safetyMode] and [blockedPackages] match the shape of session A's `SafetySettingsProvider`
+ * (`Flow` of [SafetyMode], `Flow` of blocked package names) so glue can adapt this repository
+ * without this module creating that interface. [safetyMode] is stored as the enum name.
+ * Cached with [SharingStarted.Eagerly] so the safety gate can read [StateFlow.value] without suspending.
+ */
+@Singleton
+@Suppress("TooManyFunctions")
+class SwitchboardSettingsRepository
+    @Inject
+    constructor(
+        @SwitchboardSettingsDataStore private val dataStore: DataStore<Preferences>,
+        @SwitchboardScope private val scope: CoroutineScope,
+    ) {
+        val settings: StateFlow<SwitchboardSettings> =
+            dataStore.data
+                .map { prefs -> decode(prefs) }
+                .stateIn(scope, SharingStarted.Eagerly, SwitchboardSettings())
+
+        val safetyMode: StateFlow<SafetyMode> = settings.mapState { it.safetyMode }
+        val blockedPackages: StateFlow<Set<String>> = settings.mapState { it.blockedPackages }
+        val pcEndpointUrl: StateFlow<String> = settings.mapState { it.pcEndpointUrl }
+        val pcBearerToken: StateFlow<String> = settings.mapState { it.pcBearerToken }
+        val cloudApiUrl: StateFlow<String> = settings.mapState { it.cloudApiUrl }
+        val cloudApiKey: StateFlow<String> = settings.mapState { it.cloudApiKey }
+        val cloudModel: StateFlow<String> = settings.mapState { it.cloudModel }
+        val essentialKeyEnabled: StateFlow<Boolean> = settings.mapState { it.essentialKeyEnabled }
+        val triggerSlots: StateFlow<Map<String, String>> = settings.mapState { it.triggerSlots }
+
+        suspend fun setSafetyMode(mode: SafetyMode) = editSettings { it.copy(safetyMode = mode) }
+
+        suspend fun setBlockedPackages(packages: Set<String>) = editSettings { it.copy(blockedPackages = packages) }
+
+        suspend fun setPcEndpointUrl(url: String) = editSettings { it.copy(pcEndpointUrl = url) }
+
+        suspend fun setPcBearerToken(token: String) = editSettings { it.copy(pcBearerToken = token) }
+
+        suspend fun setCloudApiUrl(url: String) = editSettings { it.copy(cloudApiUrl = url) }
+
+        suspend fun setCloudApiKey(key: String) = editSettings { it.copy(cloudApiKey = key) }
+
+        suspend fun setCloudModel(model: String) = editSettings { it.copy(cloudModel = model) }
+
+        suspend fun setEssentialKeyEnabled(enabled: Boolean) = editSettings { it.copy(essentialKeyEnabled = enabled) }
+
+        suspend fun setTriggerSlots(slots: Map<String, String>) = editSettings { it.copy(triggerSlots = LinkedHashMap(slots)) }
+
+        suspend fun mapTrigger(
+            slot: String,
+            actionId: String,
+        ) = editSettings { current ->
+            val updated = LinkedHashMap(current.triggerSlots)
+            updated[slot] = actionId
+            current.copy(triggerSlots = updated)
+        }
+
+        private suspend fun editSettings(transform: (SwitchboardSettings) -> SwitchboardSettings) {
+            dataStore.edit { prefs -> write(prefs, transform(decode(prefs))) }
+        }
+
+        private fun decode(prefs: Preferences): SwitchboardSettings =
+            SwitchboardSettings(
+                safetyMode = SafetyMode.fromStored(prefs[SwitchboardPreferenceKeys.safetyMode]),
+                blockedPackages = prefs[SwitchboardPreferenceKeys.blockedPackages] ?: DEFAULT_BLOCKED_PACKAGES,
+                pcEndpointUrl = prefs[SwitchboardPreferenceKeys.pcEndpointUrl].orEmpty(),
+                pcBearerToken = prefs[SwitchboardPreferenceKeys.pcBearerToken].orEmpty(),
+                cloudApiUrl = prefs[SwitchboardPreferenceKeys.cloudApiUrl] ?: DEFAULT_CLOUD_API_URL,
+                cloudApiKey = prefs[SwitchboardPreferenceKeys.cloudApiKey].orEmpty(),
+                cloudModel = prefs[SwitchboardPreferenceKeys.cloudModel] ?: DEFAULT_CLOUD_MODEL,
+                essentialKeyEnabled = prefs[SwitchboardPreferenceKeys.essentialKeyEnabled] ?: false,
+                triggerSlots = decodeTriggerSlots(prefs[SwitchboardPreferenceKeys.triggerSlots]),
+            )
+
+        private fun write(
+            prefs: MutablePreferences,
+            value: SwitchboardSettings,
+        ) {
+            prefs[SwitchboardPreferenceKeys.safetyMode] = value.safetyMode.name
+            prefs[SwitchboardPreferenceKeys.blockedPackages] = value.blockedPackages.toSet()
+            prefs[SwitchboardPreferenceKeys.pcEndpointUrl] = value.pcEndpointUrl
+            prefs[SwitchboardPreferenceKeys.pcBearerToken] = value.pcBearerToken
+            prefs[SwitchboardPreferenceKeys.cloudApiUrl] = value.cloudApiUrl
+            prefs[SwitchboardPreferenceKeys.cloudApiKey] = value.cloudApiKey
+            prefs[SwitchboardPreferenceKeys.cloudModel] = value.cloudModel
+            prefs[SwitchboardPreferenceKeys.essentialKeyEnabled] = value.essentialKeyEnabled
+            prefs[SwitchboardPreferenceKeys.triggerSlots] = encodeTriggerSlots(value.triggerSlots)
+        }
+    }
+
+/** [StateFlow.value] stays in lockstep with the upstream flow; collectors follow the mapped values. */
+@OptIn(ExperimentalForInheritanceCoroutinesApi::class)
+private fun <T, R> StateFlow<T>.mapState(transform: (T) -> R): StateFlow<R> =
+    object : StateFlow<R> {
+        override val replayCache: List<R>
+            get() = listOf(value)
+
+        override val value: R
+            get() = transform(this@mapState.value)
+
+        override suspend fun collect(collector: FlowCollector<R>): Nothing {
+            this@mapState.collect { collector.emit(transform(it)) }
+        }
+    }

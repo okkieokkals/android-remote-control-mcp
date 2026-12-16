@@ -1,0 +1,207 @@
+package com.danielealbano.androidremotecontrolmcp.core.triggers
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import com.danielealbano.androidremotecontrolmcp.core.settings.SafetyMode
+import com.danielealbano.androidremotecontrolmcp.core.settings.SwitchboardSettingsRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@DisplayName("TriggerSystem")
+class TriggerSystemTest {
+    @TempDir
+    lateinit var tempDir: File
+
+    @Test
+    fun `built in ids and the run action match the shortcut contract`() {
+        assertEquals("io.github.okkieokkals.switchboard.RUN_ACTION", RUN_ACTION)
+        assertEquals("action_id", EXTRA_ACTION_ID)
+        assertEquals("prompt", EXTRA_PROMPT)
+        assertEquals("target", EXTRA_TARGET)
+        assertEquals("SwitchboardTriggers", TRIGGER_LOG_TAG)
+        BuiltInAction.entries.forEach { action ->
+            assertEquals(action, BuiltInAction.fromId(action.id))
+        }
+        assertNull(BuiltInAction.fromId("nope"))
+        assertNull(BuiltInAction.fromId(null))
+    }
+
+    @Test
+    fun `default slots cover shortcuts the tile and essential key gestures`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val registry = registry("defaults")
+            assertEquals(
+                mapOf(
+                    TriggerSlot.SHORTCUT_1 to BuiltInAction.PUSH_SCREEN_TO_PC.id,
+                    TriggerSlot.SHORTCUT_2 to BuiltInAction.OPEN_CONTROL_ASSISTANT.id,
+                    TriggerSlot.SHORTCUT_3 to BuiltInAction.CYCLE_SAFETY_MODE.id,
+                    TriggerSlot.SHORTCUT_4 to BuiltInAction.PUSH_CLIPBOARD_TO_PC.id,
+                    TriggerSlot.QS_TILE to BuiltInAction.CYCLE_SAFETY_MODE.id,
+                    TriggerSlot.ESSENTIAL_SINGLE to BuiltInAction.PUSH_SCREEN_TO_PC.id,
+                    TriggerSlot.ESSENTIAL_DOUBLE to BuiltInAction.OPEN_CONTROL_ASSISTANT.id,
+                    TriggerSlot.ESSENTIAL_TRIPLE to BuiltInAction.CYCLE_SAFETY_MODE.id,
+                    TriggerSlot.ESSENTIAL_LONG to BuiltInAction.CUSTOM_PROMPT_PUSH.id,
+                ),
+                DEFAULT_TRIGGER_SLOTS,
+            )
+            val snapshot = registry.slots()
+            assertEquals(DEFAULT_TRIGGER_SLOTS, snapshot)
+            snapshot[TriggerSlot.SHORTCUT_1] = "other"
+            assertEquals(BuiltInAction.PUSH_SCREEN_TO_PC.id, registry.slots()[TriggerSlot.SHORTCUT_1])
+        }
+
+    @Test
+    fun `setSlot remaps a slot and an unknown slot does not throw`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val effects = RecordingEffects()
+            val registry = registry("remap", effects)
+            registry.setSlot(TriggerSlot.SHORTCUT_1, BuiltInAction.PUSH_CLIPBOARD_TO_PC.id)
+            assertEquals(BuiltInAction.PUSH_CLIPBOARD_TO_PC.id, registry.slots()[TriggerSlot.SHORTCUT_1])
+
+            registry.dispatchSlot(TriggerSlot.SHORTCUT_1, extraPrompt = "look", targetOverride = "pc")
+            assertEquals(
+                listOf("${BuiltInAction.PUSH_CLIPBOARD_TO_PC.id}: coming in Phase 2"),
+                effects.infos,
+            )
+
+            registry.dispatchSlot("shortcut_9")
+            assertEquals(listOf("unknown slot: shortcut_9"), effects.warnings)
+        }
+
+    @Test
+    fun `cycle safety mode persists the next mode and wraps`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val effects = RecordingEffects()
+            val (store, settings, registry) = storedRegistry("cycle", effects)
+            val expected =
+                listOf(
+                    SafetyMode.FULL_AUTO,
+                    SafetyMode.READ_ONLY,
+                    SafetyMode.ASK_FIRST,
+                )
+            expected.forEach { next ->
+                registry.perform(BuiltInAction.CYCLE_SAFETY_MODE.id, null, null)
+                assertEquals(next, settings.safetyMode.value)
+            }
+            assertEquals(
+                listOf(
+                    "cycle_safety_mode ASK_FIRST -> FULL_AUTO",
+                    "cycle_safety_mode FULL_AUTO -> READ_ONLY",
+                    "cycle_safety_mode READ_ONLY -> ASK_FIRST",
+                ),
+                effects.infos,
+            )
+            assertEquals(3, effects.refreshes)
+
+            registry.perform(BuiltInAction.CYCLE_SAFETY_MODE.id, null, null)
+            assertEquals(SafetyMode.FULL_AUTO, settings.safetyMode.value)
+            val reopened = SwitchboardSettingsRepository(store, backgroundScope)
+            assertEquals(
+                SafetyMode.FULL_AUTO,
+                reopened.settings.first { it.safetyMode == SafetyMode.FULL_AUTO }.safetyMode,
+            )
+        }
+
+    @Test
+    fun `phase 2 actions toast the stub and unknown ids do not throw`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val effects = RecordingEffects()
+            val registry = registry("phase2", effects)
+            val phase2 =
+                listOf(
+                    BuiltInAction.PUSH_SCREEN_TO_PC.id,
+                    BuiltInAction.PUSH_CLIPBOARD_TO_PC.id,
+                    BuiltInAction.OPEN_CONTROL_ASSISTANT.id,
+                    BuiltInAction.CUSTOM_PROMPT_PUSH.id,
+                )
+            phase2.forEach { id ->
+                registry.perform(id, extraPrompt = "summarize", targetOverride = "cloud")
+            }
+            assertEquals(phase2.map { "$it: coming in Phase 2" }, effects.infos)
+            assertEquals(emptyList<String>(), effects.warnings)
+
+            registry.perform("not_an_action", null, null)
+            registry.perform("", null, null)
+            registry.dispatch("also_unknown")
+            assertEquals(
+                listOf(
+                    "unknown action: not_an_action",
+                    "unknown action: ",
+                    "unknown action: also_unknown",
+                ),
+                effects.warnings,
+            )
+        }
+
+    @Test
+    fun `launcher plans are the four shortcut slots`() {
+        val plans = planShortcuts(DEFAULT_TRIGGER_SLOTS)
+        assertEquals(LAUNCHER_SHORTCUT_SLOTS, plans.map { it.slot })
+        assertEquals(
+            listOf(
+                BuiltInAction.PUSH_SCREEN_TO_PC.id,
+                BuiltInAction.OPEN_CONTROL_ASSISTANT.id,
+                BuiltInAction.CYCLE_SAFETY_MODE.id,
+                BuiltInAction.PUSH_CLIPBOARD_TO_PC.id,
+            ),
+            plans.map { it.actionId },
+        )
+        BuiltInAction.entries.forEach { action -> labelRes(action) }
+        val custom = planShortcuts(mapOf(TriggerSlot.SHORTCUT_2 to "my_action"))
+        assertEquals(listOf("my_action"), custom.map { it.labelArg })
+    }
+
+    private fun TestScope.registry(
+        name: String,
+        effects: RecordingEffects = RecordingEffects(),
+    ): ActionRegistry {
+        val store =
+            PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { File(tempDir, "$name.preferences_pb") },
+            )
+        val settings = SwitchboardSettingsRepository(store, backgroundScope)
+        return ActionRegistry(settings, effects, backgroundScope)
+    }
+
+    private fun TestScope.storedRegistry(
+        name: String,
+        effects: RecordingEffects,
+    ): Triple<DataStore<Preferences>, SwitchboardSettingsRepository, ActionRegistry> {
+        val store =
+            PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { File(tempDir, "$name.preferences_pb") },
+            )
+        val settings = SwitchboardSettingsRepository(store, backgroundScope)
+        return Triple(store, settings, ActionRegistry(settings, effects, backgroundScope))
+    }
+}
+
+private class RecordingEffects : TriggerEffects {
+    val infos = mutableListOf<String>()
+    val warnings = mutableListOf<String>()
+    var refreshes: Int = 0
+
+    override fun report(
+        message: String,
+        warn: Boolean,
+    ) {
+        if (warn) warnings += message else infos += message
+    }
+
+    override fun refreshSafetyTile() {
+        refreshes += 1
+    }
+}

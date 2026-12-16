@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="switchboard_tile_label" translatable="false">Safety mode</string>
+    <string name="switchboard_action_push_screen_to_pc" translatable="false">Push screen to PC</string>
+    <string name="switchboard_action_push_clipboard_to_pc" translatable="false">Push clipboard to PC</string>
+    <string name="switchboard_action_open_control_assistant" translatable="false">Open assistant</string>
+    <string name="switchboard_action_cycle_safety_mode" translatable="false">Cycle safety mode</string>
+    <string name="switchboard_action_custom_prompt_push" translatable="false">Custom prompt</string>
+    <string name="switchboard_shortcut_custom" translatable="false">%1$s</string>
+</resources>

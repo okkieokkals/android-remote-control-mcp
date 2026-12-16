@@ -1,0 +1,166 @@
+package com.danielealbano.androidremotecontrolmcp.core.triggers
+
+import android.content.ComponentName
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.service.quicksettings.TileService
+import android.util.Log
+import android.widget.Toast
+import com.danielealbano.androidremotecontrolmcp.core.settings.SafetyMode
+import com.danielealbano.androidremotecontrolmcp.core.settings.SwitchboardSettingsRepository
+import com.danielealbano.androidremotecontrolmcp.di.SwitchboardScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Names of the hardware and launcher slots that map onto an action id. */
+object TriggerSlot {
+    const val SHORTCUT_1: String = "shortcut_1"
+    const val SHORTCUT_2: String = "shortcut_2"
+    const val SHORTCUT_3: String = "shortcut_3"
+    const val SHORTCUT_4: String = "shortcut_4"
+    const val QS_TILE: String = "qs_tile"
+    const val ESSENTIAL_SINGLE: String = "essential_single"
+    const val ESSENTIAL_DOUBLE: String = "essential_double"
+    const val ESSENTIAL_TRIPLE: String = "essential_triple"
+    const val ESSENTIAL_LONG: String = "essential_long"
+}
+
+/**
+ * Default slot to action-id map.
+ *
+ * The Quick Settings tile cycles the safety mode. Shortcuts 1–4 cover the push and assistant
+ * actions. Essential Key taps stay mapped and dormant until Phase 4.
+ */
+val DEFAULT_TRIGGER_SLOTS: Map<String, String> =
+    mapOf(
+        TriggerSlot.SHORTCUT_1 to BuiltInAction.PUSH_SCREEN_TO_PC.id,
+        TriggerSlot.SHORTCUT_2 to BuiltInAction.OPEN_CONTROL_ASSISTANT.id,
+        TriggerSlot.SHORTCUT_3 to BuiltInAction.CYCLE_SAFETY_MODE.id,
+        TriggerSlot.SHORTCUT_4 to BuiltInAction.PUSH_CLIPBOARD_TO_PC.id,
+        TriggerSlot.QS_TILE to BuiltInAction.CYCLE_SAFETY_MODE.id,
+        TriggerSlot.ESSENTIAL_SINGLE to BuiltInAction.PUSH_SCREEN_TO_PC.id,
+        TriggerSlot.ESSENTIAL_DOUBLE to BuiltInAction.OPEN_CONTROL_ASSISTANT.id,
+        TriggerSlot.ESSENTIAL_TRIPLE to BuiltInAction.CYCLE_SAFETY_MODE.id,
+        TriggerSlot.ESSENTIAL_LONG to BuiltInAction.CUSTOM_PROMPT_PUSH.id,
+    )
+
+/** Phase 2/3 actions that log and toast until the push router and assistant exist. */
+private val PHASE_2_ACTION_IDS: Set<String> =
+    setOf(
+        BuiltInAction.PUSH_SCREEN_TO_PC.id,
+        BuiltInAction.PUSH_CLIPBOARD_TO_PC.id,
+        BuiltInAction.OPEN_CONTROL_ASSISTANT.id,
+        BuiltInAction.CUSTOM_PROMPT_PUSH.id,
+    )
+
+/** Side effects of a fired action. Tests record these; production logs and shows a toast. */
+interface TriggerEffects {
+    fun report(
+        message: String,
+        warn: Boolean = false,
+    )
+
+    fun refreshSafetyTile()
+}
+
+class AndroidTriggerEffects(
+    private val context: Context,
+) : TriggerEffects {
+    override fun report(
+        message: String,
+        warn: Boolean,
+    ) {
+        if (warn) Log.w(TRIGGER_LOG_TAG, message) else Log.i(TRIGGER_LOG_TAG, message)
+        val show = { Toast.makeText(context.applicationContext, message, Toast.LENGTH_SHORT).show() }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            show()
+        } else {
+            Handler(Looper.getMainLooper()).post(show)
+        }
+    }
+
+    override fun refreshSafetyTile() {
+        val component = ComponentName(context, SafetyModeTileService::class.java)
+        runCatching { TileService.requestListeningState(context, component) }
+            .onFailure { error -> Log.w(TRIGGER_LOG_TAG, "Safety tile refresh failed", error) }
+    }
+}
+
+/**
+ * Maps trigger slots to action ids and runs them.
+ *
+ * Unknown ids and unknown slots log a warning and toast. They do not throw.
+ * [BuiltInAction.CYCLE_SAFETY_MODE] persists [SafetyMode.next]. The other built-ins toast
+ * `"<action_id>: coming in Phase 2"`.
+ */
+@Singleton
+class ActionRegistry
+    @Inject
+    constructor(
+        private val settings: SwitchboardSettingsRepository,
+        private val effects: TriggerEffects,
+        @SwitchboardScope private val scope: CoroutineScope,
+    ) : ActionDispatcher {
+        /** Snapshot of the slot map. Mutating the returned map does not change the registry. */
+        fun slots(): MutableMap<String, String> = LinkedHashMap(settings.triggerSlots.value)
+
+        suspend fun setSlot(
+            slot: String,
+            actionId: String,
+        ) {
+            settings.mapTrigger(slot, actionId)
+        }
+
+        override fun dispatch(
+            actionId: String,
+            extraPrompt: String?,
+            targetOverride: String?,
+        ) {
+            scope.launch {
+                runCatching { perform(actionId, extraPrompt, targetOverride) }
+                    .onFailure { error ->
+                        effects.report("action $actionId failed: ${error.message}", warn = true)
+                    }
+            }
+        }
+
+        suspend fun dispatchSlot(
+            slot: String,
+            extraPrompt: String? = null,
+            targetOverride: String? = null,
+        ) {
+            val actionId = settings.triggerSlots.value[slot]
+            if (actionId.isNullOrBlank()) {
+                effects.report("unknown slot: $slot", warn = true)
+                return
+            }
+            perform(actionId, extraPrompt, targetOverride)
+        }
+
+        @Suppress("UnusedParameter")
+        internal suspend fun perform(
+            actionId: String,
+            extraPrompt: String?,
+            targetOverride: String?,
+        ) {
+            when {
+                actionId == BuiltInAction.CYCLE_SAFETY_MODE.id -> cycleSafetyMode()
+                actionId in PHASE_2_ACTION_IDS -> {
+                    // extraPrompt and targetOverride are accepted for Phase 2 routing and ignored here
+                    effects.report("$actionId: coming in Phase 2")
+                }
+                else -> effects.report("unknown action: $actionId", warn = true)
+            }
+        }
+
+        private suspend fun cycleSafetyMode() {
+            val previous = settings.safetyMode.value
+            val next = previous.next()
+            settings.setSafetyMode(next)
+            effects.report("cycle_safety_mode ${previous.name} -> ${next.name}")
+            effects.refreshSafetyTile()
+        }
+    }
