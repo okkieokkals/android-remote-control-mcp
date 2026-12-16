@@ -11,6 +11,9 @@ import com.danielealbano.androidremotecontrolmcp.services.channel.EventChannelSe
  * Android keeps their names and descriptions in the language they were registered in.
  */
 object McpNotificationChannels {
+    /** Heads-up Allow / Deny prompts from the safety gate. */
+    const val SAFETY_APPROVAL_CHANNEL_ID = "safety_approval_channel"
+
     /** A notification category: its id, its name and description, and how much its notifications interrupt. */
     private data class Category(
         val id: String,
@@ -43,6 +46,12 @@ object McpNotificationChannels {
                 McpApplication.ELEVATION_APPROVAL_CHANNEL_ID,
                 R.string.notification_channel_elevation_approval_name,
                 R.string.notification_channel_elevation_approval_description,
+                NotificationManager.IMPORTANCE_HIGH,
+            ),
+            Category(
+                SAFETY_APPROVAL_CHANNEL_ID,
+                R.string.notification_channel_safety_approval_name,
+                R.string.notification_channel_safety_approval_description,
                 NotificationManager.IMPORTANCE_HIGH,
             ),
             // Registered here too, so a stopped Event Channel's category is renamed on a language change

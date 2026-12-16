@@ -43,6 +43,12 @@ class McpNotificationChannelsTest {
                 R.string.notification_channel_elevation_approval_description,
                 NotificationManager.IMPORTANCE_HIGH,
             ),
+            Category(
+                McpNotificationChannels.SAFETY_APPROVAL_CHANNEL_ID,
+                R.string.notification_channel_safety_approval_name,
+                R.string.notification_channel_safety_approval_description,
+                NotificationManager.IMPORTANCE_HIGH,
+            ),
             Category("event_channel_status", R.string.event_channel_name, null, NotificationManager.IMPORTANCE_LOW),
         )
 
