@@ -153,7 +153,7 @@
     <string name="about_author_section">作者</string>
     <string name="about_author_x_description">X 上的个人资料</string>
     <string name="about_author_linkedin_description">LinkedIn 上的个人资料</string>
-    <string name="about_support_body">Android Remote Control MCP 及其端到端加密隧道都是免费的，隧道服务器的费用由我自掏腰包，因此您的一个星标或一份赞助都能帮助两者持续运营下去。</string>
+    <string name="about_support_body">Android Remote Control MCP is free. A star or a sponsorship helps keep it going.</string>
     <string name="about_support_star">为项目加星标</string>
     <string name="about_support_sponsor">支持该项目</string>
     <string name="about_support_star_description">在 GitHub 上为项目加星标</string>
@@ -583,7 +583,7 @@
     <string name="event_channel_subtitle">转发通知、Wi-Fi 和通话事件</string>
     <string name="register_card_title">注册到</string>
     <string name="register_card_dismiss">关闭</string>
-    <string name="register_card_no_tunnel">请先启用隧道。Claude、ChatGPT 和 Gemini 通过隧道的公开 URL 访问此设备。</string>
+    <string name="register_card_no_tunnel">Set a public URL override under Settings > Access, or use this device\'s local address. Claude, ChatGPT and Gemini reach this device through that URL.</string>
     <string name="register_claude_steps">URL 已复制。</string>
     <string name="register_chatgpt_steps">URL 已复制。依次点按 +、Add custom MCP server。</string>
     <string name="register_gemini_steps">URL 已复制。点按 + 并粘贴。</string>
@@ -600,7 +600,7 @@
     <string name="register_action_oauth">开启</string>
     <string name="register_action_cancel">取消</string>
     <string name="register_action_close">关闭</string>
-    <string name="register_waiting_url">正在等待隧道 URL。</string>
+    <string name="register_waiting_url">Waiting for the public URL.</string>
     <string name="register_failed_accessibility">请先开启无障碍服务。否则服务器无法启动。</string>
     <string name="register_failed_server">服务器无法启动：%1$s</string>
     <string name="notification_channel_elevation_approval_name">提权命令审批</string>
@@ -788,12 +788,6 @@
     <string name="log_oauth_authorization_denied">已拒绝 %1$s 的 OAuth 授权</string>
     <string name="log_oauth_connection_ended_too_many">%1$s 的 OAuth 连接已终止：连接数过多（上限：%2$d）</string>
     <string name="log_oauth_client_revoked">已撤消 OAuth 客户端的授权：%1$s</string>
-    <plurals name="log_arc_tunnel_no_certificate">
-        <item quantity="other">%1$d 秒内未收到证书</item>
-    </plurals>
-    <plurals name="log_arc_tunnel_chain_incomplete_issued">
-        <item quantity="other">免费 E2E 隧道的证书链不完整（%1$d 个证书）：在下次续期之前，不获取中间证书的客户端可能会拒绝它</item>
-    </plurals>
     <string name="log_shell_exit_server_stopped">服务器已停止</string>
     <string name="log_shell_exit_shizuku_stopped">Shizuku 已停止</string>
     <string name="log_shell_not_started">提权命令%1$s但未启动（%2$s） | 理由：%3$s | 命令：%4$s</string>

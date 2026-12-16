@@ -94,10 +94,9 @@ object RegisterFlow {
 
     /**
      * The wait for [target]'s URL with [snapshot]: [RegisterFlowState.Ready] once it can be registered, failed when
-     * the server fails or the tunnel has no working URL, null (the wait ends, nothing to say) when the server stopped
-     * after it was up (at the tap, or starting or running during the wait; [serverWasUp]: someone stopped it), else
-     * still waiting. A tunnel connected with no hostname yet keeps waiting: a Cloudflare token tunnel gets its
-     * hostnames in a later configuration update.
+     * the server fails, null when there is no public URL override ([RegisterCardState.NoTunnel] — the wait ends
+     * instead of staying on [RegisterFlowState.Waiting]) or when the server stopped after it was up (at the tap, or
+     * starting or running during the wait; [serverWasUp]: someone stopped it), else still waiting.
      */
     fun waiting(
         target: RegisterTarget,
@@ -109,6 +108,10 @@ object RegisterFlow {
         val mcpUrl = enabled?.mcpUrl
         val server = snapshot.serverStatus
         return when {
+            state is RegisterCardState.NoTunnel -> {
+                null
+            }
+
             mcpUrl != null && enabled.canRegister -> {
                 RegisterFlowState.Ready(target, mcpUrl)
             }

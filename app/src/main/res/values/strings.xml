@@ -331,7 +331,7 @@
     <!-- About tab: spoken by screen readers for the link to the author's profile on LinkedIn; keep LinkedIn as is -->
     <string name="about_author_linkedin_description">Profile on LinkedIn</string>
     <!-- Android Remote Control MCP is the app's name: keep it as is -->
-    <string name="about_support_body">Android Remote Control MCP and its end-to-end encrypted tunnel are free, and I pay for the tunnel servers myself, so a star or a sponsorship helps keep both going.</string>
+    <string name="about_support_body">Android Remote Control MCP is free. A star or a sponsorship helps keep it going.</string>
     <!-- Button: gives the project a star on GitHub (to star is GitHub's verb for it) -->
     <string name="about_support_star">Star the project</string>
     <!-- About tab: button that opens the page to sponsor the project on GitHub -->
@@ -1342,9 +1342,8 @@
     <string name="register_target_claude" translatable="false">Claude</string>
     <string name="register_target_chatgpt" translatable="false">ChatGPT.com</string>
     <string name="register_target_gemini" translatable="false">Gemini</string>
-    <!-- Server tab: hint in the Register with card when no tunnel is on; keep Claude, ChatGPT and Gemini as is -->
-    <string name="register_card_no_tunnel">Enable a tunnel first. Claude, ChatGPT and Gemini reach this device through its public URL.</string>
-    <!-- Server tab: hint in the Register with card when the tunnel has no working public URL -->
+    <!-- Server tab: hint in the Register with card when no public URL override is set; keep Claude, ChatGPT and Gemini as is -->
+    <string name="register_card_no_tunnel">Set a public URL override under Settings > Access, or use this device\'s local address. Claude, ChatGPT and Gemini reach this device through that URL.</string>
     <!-- Shown after a tap on the Claude button, which copied the server URL -->
     <string name="register_claude_steps">URL copied.</string>
     <!-- + is a button on the ChatGPT page; keep its menu item Add custom MCP server in English, as written -->
@@ -1377,8 +1376,8 @@
     <string name="register_action_cancel">Cancel</string>
     <!-- Server tab, Register with: button that closes the dialog -->
     <string name="register_action_close">Close</string>
-    <!-- Server tab, Register with: progress text in the dialog while the tunnel gets its public URL -->
-    <string name="register_waiting_url">Waiting for the tunnel URL.</string>
+    <!-- Server tab, Register with: progress text in the dialog while the public URL is not ready -->
+    <string name="register_waiting_url">Waiting for the public URL.</string>
     <!-- Server tab, Register with: error in the dialog when the accessibility service of the app is off -->
     <string name="register_failed_accessibility">Turn on the accessibility service first. The server cannot start without it.</string>
     <!-- Server screen means the Server tab: use the same translation as the tab -->
@@ -1790,27 +1789,6 @@
     <string name="log_oauth_connection_ended_too_many">OAuth connection ended for %1$s: too many connections (limit: %2$d)</string>
     <!-- Server log entry; %1$s is the AI client's name -->
     <string name="log_oauth_client_revoked">OAuth client revoked: %1$s</string>
-    <!-- Server log entry; E2E means end-to-end encrypted -->
-    <!-- Server log entry; E2E means end-to-end encrypted; %1$s is the error as received, often in English -->
-    <!-- Server log entry; E2E means end-to-end encrypted -->
-    <!-- Server log entry; E2E means end-to-end encrypted; %1$s is the error as received, often in English -->
-    <!-- Server log entry; E2E means end-to-end encrypted; %1$s is the error, often as received in English -->
-    <!-- Server log entry; why a certificate check failed, inserted after the colon of the chain check failed entry; %1$d is a number of seconds -->
-    <plurals name="log_arc_tunnel_no_certificate">
-        <item quantity="one">no certificate within %1$d s</item>
-        <item quantity="other">no certificate within %1$d s</item>
-    </plurals>
-    <!-- Server log entry; E2E means end-to-end encrypted -->
-    <!-- Server log entry; E2E means end-to-end encrypted -->
-    <!-- Server log entry; E2E means end-to-end encrypted -->
-    <!-- Server log entry; E2E means end-to-end encrypted; %1$s is the tunnel's public address -->
-    <!-- Server log entry; E2E means end-to-end encrypted; %1$s is the error as received, often in English -->
-    <!-- Server log entry; E2E means end-to-end encrypted; %1$s is the error as received, often in English -->
-    <!-- Server log entry; E2E means end-to-end encrypted; %1$d is how many certificates the chain has; intermediates are intermediate certificates -->
-    <plurals name="log_arc_tunnel_chain_incomplete_issued">
-        <item quantity="one">Free E2E tunnel certificate chain is incomplete (%1$d certificate): clients that do not fetch intermediates may refuse it until the next renewal</item>
-        <item quantity="other">Free E2E tunnel certificate chain is incomplete (%1$d certificates): clients that do not fetch intermediates may refuse it until the next renewal</item>
-    </plurals>
     <!-- Server log entry; Why a shell process ended, inserted in brackets after its exit code -->
     <string name="log_shell_exit_server_stopped">The server stopped</string>
     <!-- Server log entry; Shizuku is an app name; why a shell process ended, inserted in brackets after its exit code -->

@@ -153,7 +153,7 @@
     <string name="about_author_section">개발자</string>
     <string name="about_author_x_description">X 프로필</string>
     <string name="about_author_linkedin_description">LinkedIn 프로필</string>
-    <string name="about_support_body">Android Remote Control MCP와 이 앱의 엔드 투 엔드 암호화 터널은 무료이며, 터널 서버 비용은 제가 직접 부담하고 있습니다. 별표나 후원은 둘 다 계속 운영하는 데 도움이 됩니다.</string>
+    <string name="about_support_body">Android Remote Control MCP is free. A star or a sponsorship helps keep it going.</string>
     <string name="about_support_star">프로젝트에 별표 주기</string>
     <string name="about_support_sponsor">프로젝트 후원하기</string>
     <string name="about_support_star_description">GitHub에서 프로젝트에 별표 주기</string>
@@ -583,7 +583,7 @@
     <string name="event_channel_subtitle">알림, Wi-Fi, 통화 이벤트 전달</string>
     <string name="register_card_title">등록할 서비스</string>
     <string name="register_card_dismiss">닫기</string>
-    <string name="register_card_no_tunnel">먼저 터널을 사용 설정하세요. Claude, ChatGPT, Gemini는 공개 URL을 통해 이 기기에 연결합니다.</string>
+    <string name="register_card_no_tunnel">Set a public URL override under Settings > Access, or use this device\'s local address. Claude, ChatGPT and Gemini reach this device through that URL.</string>
     <string name="register_claude_steps">URL이 복사되었습니다.</string>
     <string name="register_chatgpt_steps">URL이 복사되었습니다. +, Add custom MCP server를 차례로 탭하세요.</string>
     <string name="register_gemini_steps">URL이 복사되었습니다. +를 탭하고 붙여넣으세요.</string>
@@ -600,7 +600,7 @@
     <string name="register_action_oauth">켜기</string>
     <string name="register_action_cancel">취소</string>
     <string name="register_action_close">닫기</string>
-    <string name="register_waiting_url">터널 URL을 기다리는 중입니다.</string>
+    <string name="register_waiting_url">Waiting for the public URL.</string>
     <string name="register_failed_accessibility">먼저 접근성 서비스를 켜세요. 접근성 서비스 없이는 서버를 시작할 수 없습니다.</string>
     <string name="register_failed_server">서버를 시작할 수 없습니다: %1$s</string>
     <string name="notification_channel_elevation_approval_name">권한 상승 명령어 승인</string>
@@ -788,12 +788,6 @@
     <string name="log_oauth_authorization_denied">%1$s의 OAuth 승인 요청이 거부됨</string>
     <string name="log_oauth_connection_ended_too_many">%1$s의 OAuth 연결이 종료됨: 연결이 너무 많음(한도: %2$d개)</string>
     <string name="log_oauth_client_revoked">OAuth 클라이언트 취소됨: %1$s</string>
-    <plurals name="log_arc_tunnel_no_certificate">
-        <item quantity="other">%1$d초 이내에 인증서가 없음</item>
-    </plurals>
-    <plurals name="log_arc_tunnel_chain_incomplete_issued">
-        <item quantity="other">무료 E2E 터널 인증서 체인이 불완전함(인증서 %1$d개): 중간 인증서를 가져오지 않는 클라이언트는 다음 갱신 때까지 이를 거부할 수 있음</item>
-    </plurals>
     <string name="log_shell_exit_server_stopped">서버가 중지됨</string>
     <string name="log_shell_exit_shizuku_stopped">Shizuku가 중지됨</string>
     <string name="log_shell_not_started">권한 상승 명령어(%1$s)가 시작되지 않음(%2$s) | 사유: %3$s | 명령어: %4$s</string>

@@ -153,7 +153,7 @@
     <string name="about_author_section">రచయిత</string>
     <string name="about_author_x_description">Xలో ప్రొఫైల్</string>
     <string name="about_author_linkedin_description">LinkedInలో ప్రొఫైల్</string>
-    <string name="about_support_body">Android Remote Control MCP, దాని ఎండ్-టు-ఎండ్ ఎన్‌క్రిప్ట్ చేసిన టన్నెల్ ఉచితం, టన్నెల్ సర్వర్‌లకు నేనే స్వయంగా డబ్బు చెల్లిస్తాను, కాబట్టి మీరు ఇచ్చే స్టార్ లేదా స్పాన్సర్‌షిప్ ఈ రెండింటినీ కొనసాగించడానికి సహాయపడుతుంది.</string>
+    <string name="about_support_body">Android Remote Control MCP is free. A star or a sponsorship helps keep it going.</string>
     <string name="about_support_star">స్టార్ ఇవ్వండి</string>
     <string name="about_support_sponsor">ప్రాజెక్ట్‌కు మద్దతివ్వండి</string>
     <string name="about_support_star_description">GitHubలో ప్రాజెక్ట్‌కు స్టార్ ఇవ్వండి</string>
@@ -587,7 +587,7 @@
     <string name="event_channel_subtitle">నోటిఫికేషన్, Wi-Fi, కాల్ ఈవెంట్ ఫార్వర్డింగ్</string>
     <string name="register_card_title">ఇందులో నమోదు</string>
     <string name="register_card_dismiss">విస్మరించు</string>
-    <string name="register_card_no_tunnel">ముందుగా ఒక టన్నెల్‌ను ప్రారంభించండి. Claude, ChatGPT, Gemini ఈ పరికరాన్ని దాని పబ్లిక్ URL ద్వారా చేరుకుంటాయి.</string>
+    <string name="register_card_no_tunnel">Set a public URL override under Settings > Access, or use this device\'s local address. Claude, ChatGPT and Gemini reach this device through that URL.</string>
     <string name="register_claude_steps">URL కాపీ చేయబడింది.</string>
     <string name="register_chatgpt_steps">URL కాపీ చేయబడింది. +, Add custom MCP server నొక్కండి.</string>
     <string name="register_gemini_steps">URL కాపీ చేయబడింది. + నొక్కి, దాన్ని పేస్ట్ చేయండి.</string>
@@ -604,7 +604,7 @@
     <string name="register_action_oauth">ఆన్ చేయి</string>
     <string name="register_action_cancel">రద్దు చేయి</string>
     <string name="register_action_close">మూసివేయి</string>
-    <string name="register_waiting_url">టన్నెల్ URL కోసం వేచి ఉంది.</string>
+    <string name="register_waiting_url">Waiting for the public URL.</string>
     <string name="register_failed_accessibility">ముందుగా యాక్సెసిబిలిటీ సర్వీస్‌ను ఆన్ చేయండి. అది లేకుండా సర్వర్ ప్రారంభం కాదు.</string>
     <string name="register_failed_server">సర్వర్ ప్రారంభం కాలేకపోయింది: %1$s</string>
     <string name="notification_channel_elevation_approval_name">ఉన్నత అధికారాల కమాండ్ ఆమోదాలు</string>
@@ -797,14 +797,6 @@
     <string name="log_oauth_authorization_denied">%1$s కోసం OAuth ప్రామాణీకరణ నిరాకరించబడింది</string>
     <string name="log_oauth_connection_ended_too_many">%1$s కోసం OAuth కనెక్షన్ ముగించబడింది: చాలా ఎక్కువ కనెక్షన్‌లు ఉన్నాయి (పరిమితి: %2$d)</string>
     <string name="log_oauth_client_revoked">OAuth క్లయింట్ ఉపసంహరించబడింది: %1$s</string>
-    <plurals name="log_arc_tunnel_no_certificate">
-        <item quantity="one">%1$d సె లోపు సర్టిఫికెట్ రాలేదు</item>
-        <item quantity="other">%1$d సె లోపు సర్టిఫికెట్ రాలేదు</item>
-    </plurals>
-    <plurals name="log_arc_tunnel_chain_incomplete_issued">
-        <item quantity="one">ఉచిత E2E టన్నెల్ సర్టిఫికెట్ చైన్ అసంపూర్ణంగా ఉంది (%1$d సర్టిఫికెట్): ఇంటర్మీడియట్ సర్టిఫికెట్‌లను పొందని క్లయింట్‌లు తదుపరి పునరుద్ధరణ వరకు దీనిని తిరస్కరించవచ్చు</item>
-        <item quantity="other">ఉచిత E2E టన్నెల్ సర్టిఫికెట్ చైన్ అసంపూర్ణంగా ఉంది (%1$d సర్టిఫికెట్‌లు): ఇంటర్మీడియట్ సర్టిఫికెట్‌లను పొందని క్లయింట్‌లు తదుపరి పునరుద్ధరణ వరకు దీనిని తిరస్కరించవచ్చు</item>
-    </plurals>
     <string name="log_shell_exit_server_stopped">సర్వర్ ఆగిపోయింది</string>
     <string name="log_shell_exit_shizuku_stopped">Shizuku ఆగిపోయింది</string>
     <string name="log_shell_not_started">ఉన్నత అధికారాల కమాండ్ %1$s కానీ ప్రారంభం కాలేదు (%2$s) | సమర్థన: %3$s | కమాండ్: %4$s</string>

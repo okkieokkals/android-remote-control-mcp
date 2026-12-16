@@ -302,9 +302,6 @@ android {
             excludes += "/META-INF/native-image/io.netty/netty-codec-native-quic/**"
             pickFirsts += "/META-INF/license/**"
         }
-        jniLibs {
-            useLegacyPackaging = true
-        }
     }
 }
 

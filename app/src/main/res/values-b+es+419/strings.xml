@@ -153,7 +153,7 @@
     <string name="about_author_section">Autor</string>
     <string name="about_author_x_description">Perfil en X</string>
     <string name="about_author_linkedin_description">Perfil en LinkedIn</string>
-    <string name="about_support_body">Android Remote Control MCP y su túnel con encriptación de extremo a extremo son gratuitos, y yo mismo pago los servidores del túnel, así que una estrella o un patrocinio ayudan a mantener ambos en marcha.</string>
+    <string name="about_support_body">Android Remote Control MCP is free. A star or a sponsorship helps keep it going.</string>
     <string name="about_support_star">Dar una estrella</string>
     <string name="about_support_sponsor">Apoyar el proyecto</string>
     <string name="about_support_star_description">Dar una estrella al proyecto en GitHub</string>
@@ -591,7 +591,7 @@
     <string name="event_channel_subtitle">Reenvío de eventos de notificaciones, Wi-Fi y llamadas</string>
     <string name="register_card_title">Registrar en</string>
     <string name="register_card_dismiss">Descartar</string>
-    <string name="register_card_no_tunnel">Primero habilita un túnel. Claude, ChatGPT y Gemini acceden a este dispositivo a través de su URL pública.</string>
+    <string name="register_card_no_tunnel">Set a public URL override under Settings > Access, or use this device\'s local address. Claude, ChatGPT and Gemini reach this device through that URL.</string>
     <string name="register_claude_steps">URL copiada.</string>
     <string name="register_chatgpt_steps">URL copiada. Presiona +, Add custom MCP server.</string>
     <string name="register_gemini_steps">URL copiada. Presiona + y pégala.</string>
@@ -608,7 +608,7 @@
     <string name="register_action_oauth">Activar</string>
     <string name="register_action_cancel">Cancelar</string>
     <string name="register_action_close">Cerrar</string>
-    <string name="register_waiting_url">Esperando la URL del túnel.</string>
+    <string name="register_waiting_url">Waiting for the public URL.</string>
     <string name="register_failed_accessibility">Primero activa el servicio de accesibilidad. El servidor no puede iniciarse sin él.</string>
     <string name="register_failed_server">No se pudo iniciar el servidor: %1$s</string>
     <string name="notification_channel_elevation_approval_name">Aprobación de comandos con privilegios elevados</string>
@@ -806,16 +806,6 @@
     <string name="log_oauth_authorization_denied">Autorización OAuth denegada para %1$s</string>
     <string name="log_oauth_connection_ended_too_many">Conexión OAuth finalizada para %1$s: demasiadas conexiones (límite: %2$d)</string>
     <string name="log_oauth_client_revoked">Cliente OAuth revocado: %1$s</string>
-    <plurals name="log_arc_tunnel_no_certificate">
-        <item quantity="one">no se recibió ningún certificado en %1$d s</item>
-        <item quantity="many">no se recibió ningún certificado en %1$d s</item>
-        <item quantity="other">no se recibió ningún certificado en %1$d s</item>
-    </plurals>
-    <plurals name="log_arc_tunnel_chain_incomplete_issued">
-        <item quantity="one">La cadena de certificados del túnel E2E gratuito está incompleta (%1$d certificado): es posible que los clientes que no obtienen los certificados intermedios la rechacen hasta la próxima renovación</item>
-        <item quantity="many">La cadena de certificados del túnel E2E gratuito está incompleta (%1$d de certificados): es posible que los clientes que no obtienen los certificados intermedios la rechacen hasta la próxima renovación</item>
-        <item quantity="other">La cadena de certificados del túnel E2E gratuito está incompleta (%1$d certificados): es posible que los clientes que no obtienen los certificados intermedios la rechacen hasta la próxima renovación</item>
-    </plurals>
     <string name="log_shell_exit_server_stopped">El servidor se detuvo</string>
     <string name="log_shell_exit_shizuku_stopped">Shizuku se detuvo</string>
     <string name="log_shell_not_started">Comando con privilegios elevados %1$s, pero no iniciado (%2$s) | justificación: %3$s | comando: %4$s</string>

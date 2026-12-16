@@ -58,7 +58,6 @@ private val CHIP_DISPLAY_ORDER =
     listOf(
         ServerLogEntry.Type.SERVER,
         ServerLogEntry.Type.TOOL_CALL,
-        ServerLogEntry.Type.TUNNEL,
         ServerLogEntry.Type.OAUTH,
         ServerLogEntry.Type.AUTH,
         ServerLogEntry.Type.CHANNEL,

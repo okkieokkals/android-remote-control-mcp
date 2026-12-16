@@ -153,7 +153,7 @@
     <string name="about_author_section">作者</string>
     <string name="about_author_x_description">X のプロフィール</string>
     <string name="about_author_linkedin_description">LinkedIn のプロフィール</string>
-    <string name="about_support_body">Android Remote Control MCP と、そのエンドツーエンドで暗号化されたトンネルは無料です。トンネル サーバーの費用は私が自分で負担しているため、スターやスポンサー支援が両方の継続に役立ちます。</string>
+    <string name="about_support_body">Android Remote Control MCP is free. A star or a sponsorship helps keep it going.</string>
     <string name="about_support_star">スターを付ける</string>
     <string name="about_support_sponsor">支援する</string>
     <string name="about_support_star_description">GitHub でプロジェクトにスターを付ける</string>
@@ -583,7 +583,7 @@
     <string name="event_channel_subtitle">通知、Wi-Fi、通話のイベント転送</string>
     <string name="register_card_title">登録先</string>
     <string name="register_card_dismiss">閉じる</string>
-    <string name="register_card_no_tunnel">まずトンネルを有効にしてください。Claude、ChatGPT、Gemini は公開 URL を通じてこのデバイスに接続します。</string>
+    <string name="register_card_no_tunnel">Set a public URL override under Settings > Access, or use this device\'s local address. Claude, ChatGPT and Gemini reach this device through that URL.</string>
     <string name="register_claude_steps">URL をコピーしました。</string>
     <string name="register_chatgpt_steps">URL をコピーしました。+、Add custom MCP server の順にタップしてください。</string>
     <string name="register_gemini_steps">URL をコピーしました。+ をタップして貼り付けてください。</string>
@@ -600,7 +600,7 @@
     <string name="register_action_oauth">オンにする</string>
     <string name="register_action_cancel">キャンセル</string>
     <string name="register_action_close">閉じる</string>
-    <string name="register_waiting_url">トンネルの URL を待っています。</string>
+    <string name="register_waiting_url">Waiting for the public URL.</string>
     <string name="register_failed_accessibility">まずユーザー補助サービスをオンにしてください。オンにしないとサーバーを開始できません。</string>
     <string name="register_failed_server">サーバーを開始できませんでした: %1$s</string>
     <string name="notification_channel_elevation_approval_name">昇格コマンドの承認</string>
@@ -788,12 +788,6 @@
     <string name="log_oauth_authorization_denied">%1$s の OAuth 認可が拒否されました</string>
     <string name="log_oauth_connection_ended_too_many">%1$s の OAuth 接続が終了しました: 接続が多すぎます（上限: %2$d）</string>
     <string name="log_oauth_client_revoked">OAuth クライアントが取り消されました: %1$s</string>
-    <plurals name="log_arc_tunnel_no_certificate">
-        <item quantity="other">%1$d 秒以内に証明書を取得できませんでした</item>
-    </plurals>
-    <plurals name="log_arc_tunnel_chain_incomplete_issued">
-        <item quantity="other">無料の E2E トンネルの証明書チェーンが不完全です（証明書 %1$d 件）。中間証明書を取得しないクライアントは、次回の更新まで接続を拒否する可能性があります</item>
-    </plurals>
     <string name="log_shell_exit_server_stopped">サーバーが停止しました</string>
     <string name="log_shell_exit_shizuku_stopped">Shizuku が停止しました</string>
     <string name="log_shell_not_started">昇格コマンド（%1$s）は開始されませんでした（%2$s） | 理由の説明: %3$s | コマンド: %4$s</string>

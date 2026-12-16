@@ -153,7 +153,7 @@
     <string name="about_author_section">लेखक</string>
     <string name="about_author_x_description">X वरील प्रोफाइल</string>
     <string name="about_author_linkedin_description">LinkedIn वरील प्रोफाइल</string>
-    <string name="about_support_body">Android Remote Control MCP आणि त्याचे एंड-टू-एंड एंक्रिप्ट केलेले टनेल मोफत आहेत आणि टनेल सर्व्हरचा खर्च मी स्वतः करतो, त्यामुळे एक स्टार किंवा प्रायोजकत्व हे दोन्ही सुरू ठेवण्यास मदत करते.</string>
+    <string name="about_support_body">Android Remote Control MCP is free. A star or a sponsorship helps keep it going.</string>
     <string name="about_support_star">प्रोजेक्टला स्टार द्या</string>
     <string name="about_support_sponsor">प्रोजेक्टला सपोर्ट करा</string>
     <string name="about_support_star_description">GitHub वर प्रोजेक्टला स्टार द्या</string>
@@ -587,7 +587,7 @@
     <string name="event_channel_subtitle">सूचना, Wi-Fi आणि कॉल इव्हेंट फॉरवर्ड करणे</string>
     <string name="register_card_title">यावर नोंदणी करा</string>
     <string name="register_card_dismiss">डिसमिस करा</string>
-    <string name="register_card_no_tunnel">आधी टनेल सुरू करा. Claude, ChatGPT आणि Gemini त्याच्या सार्वजनिक URL द्वारे या डिव्हाइसपर्यंत पोहोचतात.</string>
+    <string name="register_card_no_tunnel">Set a public URL override under Settings > Access, or use this device\'s local address. Claude, ChatGPT and Gemini reach this device through that URL.</string>
     <string name="register_claude_steps">URL कॉपी केली.</string>
     <string name="register_chatgpt_steps">URL कॉपी केली. +, Add custom MCP server वर टॅप करा.</string>
     <string name="register_gemini_steps">URL कॉपी केली. + वर टॅप करा आणि ती पेस्ट करा.</string>
@@ -604,7 +604,7 @@
     <string name="register_action_oauth">सुरू करा</string>
     <string name="register_action_cancel">रद्द करा</string>
     <string name="register_action_close">बंद करा</string>
-    <string name="register_waiting_url">टनेल URL ची प्रतीक्षा करत आहे.</string>
+    <string name="register_waiting_url">Waiting for the public URL.</string>
     <string name="register_failed_accessibility">आधी अ‍ॅक्सेसिबिलिटी सेवा सुरू करा. तिच्याशिवाय सर्व्हर सुरू होऊ शकत नाही.</string>
     <string name="register_failed_server">सर्व्हर सुरू होऊ शकला नाही: %1$s</string>
     <string name="notification_channel_elevation_approval_name">उच्च विशेषाधिकार कमांड मंजुरी</string>
@@ -797,14 +797,6 @@
     <string name="log_oauth_authorization_denied">%1$s साठी OAuth अधिकृतता नाकारली</string>
     <string name="log_oauth_connection_ended_too_many">%1$s साठीचे OAuth कनेक्शन बंद केले: खूप जास्त कनेक्शन (मर्यादा: %2$d)</string>
     <string name="log_oauth_client_revoked">OAuth क्लायंट रद्द केला: %1$s</string>
-    <plurals name="log_arc_tunnel_no_certificate">
-        <item quantity="one">%1$d सेकंदात कोणतेही प्रमाणपत्र मिळाले नाही</item>
-        <item quantity="other">%1$d सेकंदांत कोणतेही प्रमाणपत्र मिळाले नाही</item>
-    </plurals>
-    <plurals name="log_arc_tunnel_chain_incomplete_issued">
-        <item quantity="one">मोफत E2E टनेलची प्रमाणपत्र साखळी अपूर्ण आहे (%1$d प्रमाणपत्र): इंटरमीजिएट प्रमाणपत्रे न आणणारे क्लायंट पुढील नूतनीकरणापर्यंत ती नाकारू शकतात</item>
-        <item quantity="other">मोफत E2E टनेलची प्रमाणपत्र साखळी अपूर्ण आहे (%1$d प्रमाणपत्रे): इंटरमीजिएट प्रमाणपत्रे न आणणारे क्लायंट पुढील नूतनीकरणापर्यंत ती नाकारू शकतात</item>
-    </plurals>
     <string name="log_shell_exit_server_stopped">सर्व्हर थांबला</string>
     <string name="log_shell_exit_shizuku_stopped">Shizuku थांबले</string>
     <string name="log_shell_not_started">उच्च विशेषाधिकार कमांड %1$s पण सुरू झाली नाही (%2$s) | समर्थन: %3$s | कमांड: %4$s</string>

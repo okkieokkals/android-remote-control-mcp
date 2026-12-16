@@ -153,7 +153,7 @@
     <string name="about_author_section">Auteur</string>
     <string name="about_author_x_description">Profil sur X</string>
     <string name="about_author_linkedin_description">Profil sur LinkedIn</string>
-    <string name="about_support_body">Android Remote Control MCP et son tunnel chiffré de bout en bout sont gratuits, et je paie moi-même les serveurs du tunnel. Une étoile ou un parrainage aide donc à faire vivre les deux.</string>
+    <string name="about_support_body">Android Remote Control MCP is free. A star or a sponsorship helps keep it going.</string>
     <string name="about_support_star">Ajouter une étoile</string>
     <string name="about_support_sponsor">Soutenir le projet</string>
     <string name="about_support_star_description">Ajouter une étoile au projet sur GitHub</string>
@@ -591,7 +591,7 @@
     <string name="event_channel_subtitle">Transfert des événements de notification, Wi-Fi et d\'appel</string>
     <string name="register_card_title">S\'inscrire avec</string>
     <string name="register_card_dismiss">Ignorer</string>
-    <string name="register_card_no_tunnel">Activez d\'abord un tunnel. Claude, ChatGPT et Gemini accèdent à cet appareil via son URL publique.</string>
+    <string name="register_card_no_tunnel">Set a public URL override under Settings > Access, or use this device\'s local address. Claude, ChatGPT and Gemini reach this device through that URL.</string>
     <string name="register_claude_steps">URL copiée.</string>
     <string name="register_chatgpt_steps">URL copiée. Appuyez sur +, Add custom MCP server.</string>
     <string name="register_gemini_steps">URL copiée. Appuyez sur + et collez-la.</string>
@@ -608,7 +608,7 @@
     <string name="register_action_oauth">Activer</string>
     <string name="register_action_cancel">Annuler</string>
     <string name="register_action_close">Fermer</string>
-    <string name="register_waiting_url">En attente de l\'URL du tunnel.</string>
+    <string name="register_waiting_url">Waiting for the public URL.</string>
     <string name="register_failed_accessibility">Activez d\'abord le service d\'accessibilité. Le serveur ne peut pas démarrer sans lui.</string>
     <string name="register_failed_server">Le serveur n\'a pas pu démarrer : %1$s</string>
     <string name="notification_channel_elevation_approval_name">Approbation des commandes avec privilèges élevés</string>
@@ -806,16 +806,6 @@
     <string name="log_oauth_authorization_denied">Autorisation OAuth refusée pour %1$s</string>
     <string name="log_oauth_connection_ended_too_many">Connexion OAuth interrompue pour %1$s : trop de connexions (limite : %2$d)</string>
     <string name="log_oauth_client_revoked">Client OAuth révoqué : %1$s</string>
-    <plurals name="log_arc_tunnel_no_certificate">
-        <item quantity="one">aucun certificat dans un délai de %1$d s</item>
-        <item quantity="many">aucun certificat dans un délai de %1$d s</item>
-        <item quantity="other">aucun certificat dans un délai de %1$d s</item>
-    </plurals>
-    <plurals name="log_arc_tunnel_chain_incomplete_issued">
-        <item quantity="one">La chaîne de certificats du tunnel E2E gratuit est incomplète (%1$d certificat) : les clients qui ne récupèrent pas les certificats intermédiaires risquent de la refuser jusqu\'au prochain renouvellement</item>
-        <item quantity="many">La chaîne de certificats du tunnel E2E gratuit est incomplète (%1$d de certificats) : les clients qui ne récupèrent pas les certificats intermédiaires risquent de la refuser jusqu\'au prochain renouvellement</item>
-        <item quantity="other">La chaîne de certificats du tunnel E2E gratuit est incomplète (%1$d certificats) : les clients qui ne récupèrent pas les certificats intermédiaires risquent de la refuser jusqu\'au prochain renouvellement</item>
-    </plurals>
     <string name="log_shell_exit_server_stopped">Le serveur s\'est arrêté</string>
     <string name="log_shell_exit_shizuku_stopped">Shizuku s\'est arrêté</string>
     <string name="log_shell_not_started">Commande avec privilèges élevés %1$s mais non démarrée (%2$s) | justification : %3$s | commande : %4$s</string>

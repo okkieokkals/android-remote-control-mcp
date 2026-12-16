@@ -104,6 +104,7 @@ fun ServerScreen(
     val copiedToClipboardMessage = stringResource(R.string.copied_to_clipboard)
     val serverDetailsClipLabel = stringResource(R.string.server_details_clip_label)
     var showChannelNotConfiguredDialog by remember { mutableStateOf(false) }
+    var pendingWifiExposure by remember { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxSize()) {
         TopAppBar(
@@ -152,10 +153,7 @@ fun ServerScreen(
             if (serverConfig.bindingAddress == BindingAddress.LOCALHOST) {
                 NetworkAccessSuggestionCard(
                     enabled = serverStatus is ServerStatus.Stopped,
-                    onEnableWifi = {
-                        viewModel.updateBindingAddress(BindingAddress.NETWORK)
-                        onNavigateToNetworkSettings()
-                    },
+                    onEnableWifi = { pendingWifiExposure = true },
                 )
                 Spacer(Modifier.height(16.dp))
             }
@@ -224,6 +222,28 @@ fun ServerScreen(
                 onShowMore = onShowAllLogs,
             )
         }
+    }
+
+    if (pendingWifiExposure) {
+        AlertDialog(
+            onDismissRequest = { pendingWifiExposure = false },
+            title = { Text(stringResource(R.string.network_warning_title)) },
+            text = { Text(stringResource(R.string.network_warning_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingWifiExposure = false
+                    viewModel.updateBindingAddress(BindingAddress.NETWORK)
+                    onNavigateToNetworkSettings()
+                }) {
+                    Text(stringResource(R.string.network_warning_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingWifiExposure = false }) {
+                    Text(stringResource(R.string.network_warning_cancel))
+                }
+            },
+        )
     }
 
     if (showChannelNotConfiguredDialog) {

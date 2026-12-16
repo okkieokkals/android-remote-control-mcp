@@ -153,7 +153,7 @@
     <string name="about_author_section">ஆசிரியர்</string>
     <string name="about_author_x_description">X இல் உள்ள சுயவிவரம்</string>
     <string name="about_author_linkedin_description">LinkedIn இல் உள்ள சுயவிவரம்</string>
-    <string name="about_support_body">Android Remote Control MCP மற்றும் அதன் முழுமையான என்க்ரிப்ஷன் கொண்ட டன்னல் இலவசமானவை, டன்னல் சேவையகங்களுக்கு நானே பணம் செலுத்துகிறேன். எனவே ஒரு ஸ்டார் அல்லது ஸ்பான்சர்ஷிப் இவை இரண்டும் தொடர்ந்து இயங்க உதவும்.</string>
+    <string name="about_support_body">Android Remote Control MCP is free. A star or a sponsorship helps keep it going.</string>
     <string name="about_support_star">ஸ்டார் வழங்கு</string>
     <string name="about_support_sponsor">திட்டத்தை ஆதரி</string>
     <string name="about_support_star_description">GitHub இல் திட்டத்திற்கு ஸ்டார் வழங்கு</string>
@@ -587,7 +587,7 @@
     <string name="event_channel_subtitle">அறிவிப்பு, Wi-Fi மற்றும் அழைப்பு நிகழ்வுகளை அனுப்புதல்</string>
     <string name="register_card_title">இதில் பதிவுசெய்க</string>
     <string name="register_card_dismiss">நிராகரி</string>
-    <string name="register_card_no_tunnel">முதலில் ஒரு டன்னலை இயக்கவும். Claude, ChatGPT, Gemini ஆகியவை அதன் பொது URL மூலம் இந்தச் சாதனத்தை அணுகும்.</string>
+    <string name="register_card_no_tunnel">Set a public URL override under Settings > Access, or use this device\'s local address. Claude, ChatGPT and Gemini reach this device through that URL.</string>
     <string name="register_claude_steps">URL நகலெடுக்கப்பட்டது.</string>
     <string name="register_chatgpt_steps">URL நகலெடுக்கப்பட்டது. +, Add custom MCP server என்பதைத் தட்டவும்.</string>
     <string name="register_gemini_steps">URL நகலெடுக்கப்பட்டது. + என்பதைத் தட்டி அதை ஒட்டவும்.</string>
@@ -604,7 +604,7 @@
     <string name="register_action_oauth">இயக்கு</string>
     <string name="register_action_cancel">ரத்துசெய்</string>
     <string name="register_action_close">மூடு</string>
-    <string name="register_waiting_url">டன்னல் URLக்காகக் காத்திருக்கிறது.</string>
+    <string name="register_waiting_url">Waiting for the public URL.</string>
     <string name="register_failed_accessibility">முதலில் அணுகல்தன்மைச் சேவையை இயக்கவும். அது இல்லாமல் சேவையகத்தைத் தொடங்க முடியாது.</string>
     <string name="register_failed_server">சேவையகத்தைத் தொடங்க முடியவில்லை: %1$s</string>
     <string name="notification_channel_elevation_approval_name">உயர் சலுகைக் கட்டளை ஒப்புதல்கள்</string>
@@ -797,14 +797,6 @@
     <string name="log_oauth_authorization_denied">%1$s க்கான OAuth அங்கீகாரம் மறுக்கப்பட்டது</string>
     <string name="log_oauth_connection_ended_too_many">%1$s க்கான OAuth இணைப்பு துண்டிக்கப்பட்டது: மிக அதிக இணைப்புகள் (வரம்பு: %2$d)</string>
     <string name="log_oauth_client_revoked">OAuth கிளையன்ட்டின் அணுகல் ரத்துசெய்யப்பட்டது: %1$s</string>
-    <plurals name="log_arc_tunnel_no_certificate">
-        <item quantity="one">%1$d வினாடிக்குள் சான்றிதழ் எதுவும் இல்லை</item>
-        <item quantity="other">%1$d வினாடிகளுக்குள் சான்றிதழ் எதுவும் இல்லை</item>
-    </plurals>
-    <plurals name="log_arc_tunnel_chain_incomplete_issued">
-        <item quantity="one">இலவச E2E டன்னல் சான்றிதழ் தொடர் முழுமையடையவில்லை (%1$d சான்றிதழ்): இடைநிலைச் சான்றிதழ்களைப் பெறாத கிளையன்ட்கள் அடுத்த புதுப்பித்தல் வரை இதை நிராகரிக்கக்கூடும்</item>
-        <item quantity="other">இலவச E2E டன்னல் சான்றிதழ் தொடர் முழுமையடையவில்லை (%1$d சான்றிதழ்கள்): இடைநிலைச் சான்றிதழ்களைப் பெறாத கிளையன்ட்கள் அடுத்த புதுப்பித்தல் வரை இதை நிராகரிக்கக்கூடும்</item>
-    </plurals>
     <string name="log_shell_exit_server_stopped">சேவையகம் நிறுத்தப்பட்டது</string>
     <string name="log_shell_exit_shizuku_stopped">Shizuku நிறுத்தப்பட்டது</string>
     <string name="log_shell_not_started">உயர் சலுகைக் கட்டளை %1$s, ஆனால் தொடங்கப்படவில்லை (%2$s) | நியாயப்படுத்தல்: %3$s | கட்டளை: %4$s</string>

@@ -153,7 +153,7 @@
     <string name="about_author_section">Pengarang</string>
     <string name="about_author_x_description">Profil di X</string>
     <string name="about_author_linkedin_description">Profil di LinkedIn</string>
-    <string name="about_support_body">Android Remote Control MCP dan terowong disulitkan hujung ke hujungnya adalah percuma, dan saya membayar sendiri pelayan terowong tersebut, jadi bintang atau tajaan membantu memastikan kedua-duanya terus berjalan.</string>
+    <string name="about_support_body">Android Remote Control MCP is free. A star or a sponsorship helps keep it going.</string>
     <string name="about_support_star">Bintangkan projek</string>
     <string name="about_support_sponsor">Sokong projek</string>
     <string name="about_support_star_description">Bintangkan projek di GitHub</string>
@@ -583,7 +583,7 @@
     <string name="event_channel_subtitle">Pemajuan peristiwa pemberitahuan, Wi-Fi dan panggilan</string>
     <string name="register_card_title">Daftar dengan</string>
     <string name="register_card_dismiss">Ketepikan</string>
-    <string name="register_card_no_tunnel">Dayakan terowong dahulu. Claude, ChatGPT dan Gemini mencapai peranti ini melalui URL awamnya.</string>
+    <string name="register_card_no_tunnel">Set a public URL override under Settings > Access, or use this device\'s local address. Claude, ChatGPT and Gemini reach this device through that URL.</string>
     <string name="register_claude_steps">URL disalin.</string>
     <string name="register_chatgpt_steps">URL disalin. Ketik +, Add custom MCP server.</string>
     <string name="register_gemini_steps">URL disalin. Ketik + dan tampalkannya.</string>
@@ -600,7 +600,7 @@
     <string name="register_action_oauth">Hidupkan</string>
     <string name="register_action_cancel">Batal</string>
     <string name="register_action_close">Tutup</string>
-    <string name="register_waiting_url">Menunggu URL terowong.</string>
+    <string name="register_waiting_url">Waiting for the public URL.</string>
     <string name="register_failed_accessibility">Hidupkan perkhidmatan kebolehaksesan dahulu. Pelayan tidak boleh dimulakan tanpanya.</string>
     <string name="register_failed_server">Pelayan tidak dapat dimulakan: %1$s</string>
     <string name="notification_channel_elevation_approval_name">Kelulusan perintah dengan keistimewaan tinggi</string>
@@ -788,12 +788,6 @@
     <string name="log_oauth_authorization_denied">Kebenaran OAuth ditolak untuk %1$s</string>
     <string name="log_oauth_connection_ended_too_many">Sambungan OAuth ditamatkan untuk %1$s: terlalu banyak sambungan (had: %2$d)</string>
     <string name="log_oauth_client_revoked">Klien OAuth dibatalkan: %1$s</string>
-    <plurals name="log_arc_tunnel_no_certificate">
-        <item quantity="other">tiada sijil dalam masa %1$d s</item>
-    </plurals>
-    <plurals name="log_arc_tunnel_chain_incomplete_issued">
-        <item quantity="other">Rantaian sijil terowong E2E percuma tidak lengkap (%1$d sijil): klien yang tidak mengambil sijil perantara mungkin menolaknya sehingga pembaharuan seterusnya</item>
-    </plurals>
     <string name="log_shell_exit_server_stopped">Pelayan dihentikan</string>
     <string name="log_shell_exit_shizuku_stopped">Shizuku dihentikan</string>
     <string name="log_shell_not_started">Perintah dengan keistimewaan tinggi %1$s tetapi tidak dimulakan (%2$s) | justifikasi: %3$s | perintah: %4$s</string>

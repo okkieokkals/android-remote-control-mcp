@@ -109,6 +109,7 @@ class RegisterFlowTest {
             waiting(ServerStatus.Error("Unknown error starting server", unknown)),
         )
         assertEquals(null, waiting(ServerStatus.Stopped, serverWasUp = true))
+        assertEquals(null, waiting(running, config = ServerConfig(oauthEnabled = true)))
         assertEquals(waitingState, waiting(ServerStatus.Stopped, serverWasUp = false))
         assertEquals(waitingState, waiting(ServerStatus.Starting))
     }

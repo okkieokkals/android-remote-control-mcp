@@ -153,7 +153,7 @@
     <string name="about_author_section">Автор</string>
     <string name="about_author_x_description">Профиль в X</string>
     <string name="about_author_linkedin_description">Профиль в LinkedIn</string>
-    <string name="about_support_body">Android Remote Control MCP и его туннель со сквозным шифрованием бесплатны, а за серверы туннеля я плачу сам, поэтому звезда или спонсорская поддержка помогают сохранить и то и другое.</string>
+    <string name="about_support_body">Android Remote Control MCP is free. A star or a sponsorship helps keep it going.</string>
     <string name="about_support_star">Поставить звезду</string>
     <string name="about_support_sponsor">Поддержать проект</string>
     <string name="about_support_star_description">Поставить звезду проекту на GitHub</string>
@@ -595,7 +595,7 @@
     <string name="event_channel_subtitle">Пересылка событий уведомлений, Wi-Fi и звонков</string>
     <string name="register_card_title">Зарегистрировать в</string>
     <string name="register_card_dismiss">Скрыть</string>
-    <string name="register_card_no_tunnel">Сначала включите туннель. Claude, ChatGPT и Gemini подключаются к этому устройству через его публичный URL.</string>
+    <string name="register_card_no_tunnel">Set a public URL override under Settings > Access, or use this device\'s local address. Claude, ChatGPT and Gemini reach this device through that URL.</string>
     <string name="register_claude_steps">URL скопирован.</string>
     <string name="register_chatgpt_steps">URL скопирован. Нажмите +, Add custom MCP server.</string>
     <string name="register_gemini_steps">URL скопирован. Нажмите + и вставьте его.</string>
@@ -612,7 +612,7 @@
     <string name="register_action_oauth">Включить</string>
     <string name="register_action_cancel">Отмена</string>
     <string name="register_action_close">Закрыть</string>
-    <string name="register_waiting_url">Ожидание URL туннеля.</string>
+    <string name="register_waiting_url">Waiting for the public URL.</string>
     <string name="register_failed_accessibility">Сначала включите службу специальных возможностей. Без нее сервер не запустится.</string>
     <string name="register_failed_server">Не удалось запустить сервер: %1$s</string>
     <string name="notification_channel_elevation_approval_name">Одобрение команд с повышенными правами</string>
@@ -815,18 +815,6 @@
     <string name="log_oauth_authorization_denied">В OAuth-авторизации отказано для %1$s</string>
     <string name="log_oauth_connection_ended_too_many">OAuth-подключение для %1$s завершено: слишком много подключений (лимит: %2$d)</string>
     <string name="log_oauth_client_revoked">Доступ OAuth-клиента отозван: %1$s</string>
-    <plurals name="log_arc_tunnel_no_certificate">
-        <item quantity="one">сертификат не получен за %1$d с</item>
-        <item quantity="few">сертификат не получен за %1$d с</item>
-        <item quantity="many">сертификат не получен за %1$d с</item>
-        <item quantity="other">сертификат не получен за %1$d с</item>
-    </plurals>
-    <plurals name="log_arc_tunnel_chain_incomplete_issued">
-        <item quantity="one">Цепочка сертификатов бесплатного E2E-туннеля неполная (%1$d сертификат): клиенты, не загружающие промежуточные сертификаты, могут отклонять ее до следующего продления</item>
-        <item quantity="few">Цепочка сертификатов бесплатного E2E-туннеля неполная (%1$d сертификата): клиенты, не загружающие промежуточные сертификаты, могут отклонять ее до следующего продления</item>
-        <item quantity="many">Цепочка сертификатов бесплатного E2E-туннеля неполная (%1$d сертификатов): клиенты, не загружающие промежуточные сертификаты, могут отклонять ее до следующего продления</item>
-        <item quantity="other">Цепочка сертификатов бесплатного E2E-туннеля неполная (%1$d сертификата): клиенты, не загружающие промежуточные сертификаты, могут отклонять ее до следующего продления</item>
-    </plurals>
     <string name="log_shell_exit_server_stopped">Сервер остановлен</string>
     <string name="log_shell_exit_shizuku_stopped">Shizuku остановлен</string>
     <string name="log_shell_not_started">Команда с повышенными правами %1$s, но не запущена (%2$s) | обоснование: %3$s | команда: %4$s</string>

@@ -153,7 +153,7 @@
     <string name="about_author_section">Autor</string>
     <string name="about_author_x_description">Perfil no X</string>
     <string name="about_author_linkedin_description">Perfil no LinkedIn</string>
-    <string name="about_support_body">O Android Remote Control MCP e seu túnel com criptografia de ponta a ponta são gratuitos, e eu mesmo pago pelos servidores do túnel. Por isso, uma estrela ou um patrocínio ajuda a manter os dois funcionando.</string>
+    <string name="about_support_body">Android Remote Control MCP is free. A star or a sponsorship helps keep it going.</string>
     <string name="about_support_star">Dar uma estrela</string>
     <string name="about_support_sponsor">Apoiar o projeto</string>
     <string name="about_support_star_description">Dar uma estrela ao projeto no GitHub</string>
@@ -591,7 +591,7 @@
     <string name="event_channel_subtitle">Encaminhamento de eventos de notificações, Wi-Fi e chamadas</string>
     <string name="register_card_title">Registrar no</string>
     <string name="register_card_dismiss">Dispensar</string>
-    <string name="register_card_no_tunnel">Primeiro, ative um túnel. Claude, ChatGPT e Gemini acessam este dispositivo pela URL pública dele.</string>
+    <string name="register_card_no_tunnel">Set a public URL override under Settings > Access, or use this device\'s local address. Claude, ChatGPT and Gemini reach this device through that URL.</string>
     <string name="register_claude_steps">URL copiada.</string>
     <string name="register_chatgpt_steps">URL copiada. Toque em +, Add custom MCP server.</string>
     <string name="register_gemini_steps">URL copiada. Toque em + e cole.</string>
@@ -608,7 +608,7 @@
     <string name="register_action_oauth">Ativar</string>
     <string name="register_action_cancel">Cancelar</string>
     <string name="register_action_close">Fechar</string>
-    <string name="register_waiting_url">Aguardando a URL do túnel.</string>
+    <string name="register_waiting_url">Waiting for the public URL.</string>
     <string name="register_failed_accessibility">Primeiro, ative o serviço de acessibilidade. O servidor não pode ser iniciado sem ele.</string>
     <string name="register_failed_server">Não foi possível iniciar o servidor: %1$s</string>
     <string name="notification_channel_elevation_approval_name">Aprovações de comandos com privilégios elevados</string>
@@ -806,16 +806,6 @@
     <string name="log_oauth_authorization_denied">Autorização OAuth negada para %1$s</string>
     <string name="log_oauth_connection_ended_too_many">Conexão OAuth encerrada para %1$s: excesso de conexões (limite: %2$d)</string>
     <string name="log_oauth_client_revoked">Cliente OAuth revogado: %1$s</string>
-    <plurals name="log_arc_tunnel_no_certificate">
-        <item quantity="one">nenhum certificado em %1$d s</item>
-        <item quantity="many">nenhum certificado em %1$d s</item>
-        <item quantity="other">nenhum certificado em %1$d s</item>
-    </plurals>
-    <plurals name="log_arc_tunnel_chain_incomplete_issued">
-        <item quantity="one">A cadeia de certificados do túnel E2E gratuito está incompleta (%1$d certificado): clientes que não buscam certificados intermediários podem recusá-la até a próxima renovação</item>
-        <item quantity="many">A cadeia de certificados do túnel E2E gratuito está incompleta (%1$d de certificados): clientes que não buscam certificados intermediários podem recusá-la até a próxima renovação</item>
-        <item quantity="other">A cadeia de certificados do túnel E2E gratuito está incompleta (%1$d certificados): clientes que não buscam certificados intermediários podem recusá-la até a próxima renovação</item>
-    </plurals>
     <string name="log_shell_exit_server_stopped">O servidor parou</string>
     <string name="log_shell_exit_shizuku_stopped">O Shizuku parou</string>
     <string name="log_shell_not_started">Comando com privilégios elevados %1$s, mas não iniciado (%2$s) | justificativa: %3$s | comando: %4$s</string>

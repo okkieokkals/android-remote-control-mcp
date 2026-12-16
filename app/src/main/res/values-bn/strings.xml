@@ -153,7 +153,7 @@
     <string name="about_author_section">নির্মাতা</string>
     <string name="about_author_x_description">X-এ প্রোফাইল</string>
     <string name="about_author_linkedin_description">LinkedIn-এ প্রোফাইল</string>
-    <string name="about_support_body">Android Remote Control MCP এবং এর এন্ড-টু-এন্ড এনক্রিপ্ট করা টানেল বিনামূল্যে পাওয়া যায়, আর টানেল সার্ভারের খরচ আমি নিজে বহন করি, তাই একটি স্টার বা স্পনসরশিপ দুটোই চালু রাখতে সাহায্য করে।</string>
+    <string name="about_support_body">Android Remote Control MCP is free. A star or a sponsorship helps keep it going.</string>
     <string name="about_support_star">প্রোজেক্টে স্টার দিন</string>
     <string name="about_support_sponsor">প্রোজেক্টে সহায়তা করুন</string>
     <string name="about_support_star_description">GitHub-এ প্রোজেক্টটিতে স্টার দিন</string>
@@ -587,7 +587,7 @@
     <string name="event_channel_subtitle">বিজ্ঞপ্তি, Wi-Fi ও কল ইভেন্ট ফরওয়ার্ড করা</string>
     <string name="register_card_title">রেজিস্টার করুন</string>
     <string name="register_card_dismiss">খারিজ করুন</string>
-    <string name="register_card_no_tunnel">আগে একটি টানেল চালু করুন। Claude, ChatGPT ও Gemini সর্বজনীন URL-এর মাধ্যমে এই ডিভাইসে পৌঁছায়।</string>
+    <string name="register_card_no_tunnel">Set a public URL override under Settings > Access, or use this device\'s local address. Claude, ChatGPT and Gemini reach this device through that URL.</string>
     <string name="register_claude_steps">URL কপি করা হয়েছে।</string>
     <string name="register_chatgpt_steps">URL কপি করা হয়েছে। +, তারপর Add custom MCP server ট্যাপ করুন।</string>
     <string name="register_gemini_steps">URL কপি করা হয়েছে। + ট্যাপ করে এটি পেস্ট করুন।</string>
@@ -604,7 +604,7 @@
     <string name="register_action_oauth">চালু করুন</string>
     <string name="register_action_cancel">বাতিল করুন</string>
     <string name="register_action_close">বন্ধ করুন</string>
-    <string name="register_waiting_url">টানেল URL-এর জন্য অপেক্ষা করা হচ্ছে।</string>
+    <string name="register_waiting_url">Waiting for the public URL.</string>
     <string name="register_failed_accessibility">আগে অ্যাক্সেসিবিলিটি পরিষেবা চালু করুন। এটি ছাড়া সার্ভার চালু হতে পারে না।</string>
     <string name="register_failed_server">সার্ভার চালু করা যায়নি: %1$s</string>
     <string name="notification_channel_elevation_approval_name">উচ্চতর অনুমতির কমান্ডের অনুমোদন</string>
@@ -797,14 +797,6 @@
     <string name="log_oauth_authorization_denied">%1$s-এর জন্য OAuth অনুমোদন অস্বীকার করা হয়েছে</string>
     <string name="log_oauth_connection_ended_too_many">%1$s-এর OAuth কানেকশন বন্ধ করা হয়েছে: অনেক বেশি কানেকশন (সীমা: %2$d)</string>
     <string name="log_oauth_client_revoked">OAuth ক্লায়েন্ট প্রত্যাহার করা হয়েছে: %1$s</string>
-    <plurals name="log_arc_tunnel_no_certificate">
-        <item quantity="one">%1$d সেকেন্ডের মধ্যে কোনও সার্টিফিকেট পাওয়া যায়নি</item>
-        <item quantity="other">%1$d সেকেন্ডের মধ্যে কোনও সার্টিফিকেট পাওয়া যায়নি</item>
-    </plurals>
-    <plurals name="log_arc_tunnel_chain_incomplete_issued">
-        <item quantity="one">বিনামূল্যের E2E টানেলের সার্টিফিকেট চেইন অসম্পূর্ণ (%1$dটি সার্টিফিকেট): যেসব ক্লায়েন্ট ইন্টারমিডিয়েট সার্টিফিকেট ফেচ করে না, সেগুলি পরবর্তী রিনিউয়াল পর্যন্ত এটি প্রত্যাখ্যান করতে পারে</item>
-        <item quantity="other">বিনামূল্যের E2E টানেলের সার্টিফিকেট চেইন অসম্পূর্ণ (%1$dটি সার্টিফিকেট): যেসব ক্লায়েন্ট ইন্টারমিডিয়েট সার্টিফিকেট ফেচ করে না, সেগুলি পরবর্তী রিনিউয়াল পর্যন্ত এটি প্রত্যাখ্যান করতে পারে</item>
-    </plurals>
     <string name="log_shell_exit_server_stopped">সার্ভার বন্ধ হয়ে গেছে</string>
     <string name="log_shell_exit_shizuku_stopped">Shizuku বন্ধ হয়ে গেছে</string>
     <string name="log_shell_not_started">উচ্চতর অনুমতির কমান্ড %1$s কিন্তু চালু হয়নি (%2$s) | যৌক্তিকতা: %3$s | কমান্ড: %4$s</string>
