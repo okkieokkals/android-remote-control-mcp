@@ -1,0 +1,171 @@
+package com.danielealbano.androidremotecontrolmcp.core.safety
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+
+/** Who asked. Shown on the approval card; it does not change the decision. */
+const val SOURCE_PC_MCP: String = "PC_MCP"
+const val SOURCE_LOCAL_ASSISTANT: String = "LOCAL_ASSISTANT"
+
+enum class SafetyMode {
+    READ_ONLY,
+    ASK_FIRST,
+    FULL_AUTO,
+    ;
+
+    /** Order the safety-mode shortcut and Quick Settings tile cycle through. */
+    fun next(): SafetyMode =
+        when (this) {
+            READ_ONLY -> ASK_FIRST
+            ASK_FIRST -> FULL_AUTO
+            FULL_AUTO -> READ_ONLY
+        }
+}
+
+enum class ActionRisk { READ, WRITE_APP_SETTING, WRITE_DEVICE_OR_UI, ELEVATED_SHELL }
+
+/**
+ * Packages the gate blocks for UI and screen actions.
+ *
+ * Authenticators, password managers, and payment apps. Settings is absent so a control session can still inspect
+ * the system UI. [WRITE_APP_SETTING] is the only risk that may run while one of these is in front.
+ */
+val DEFAULT_BLOCKED_PACKAGES: Set<String> =
+    setOf(
+        "com.google.android.apps.authenticator2",
+        "com.x8bit.bitwarden",
+        "com.ing.mobile",
+        "nl.rabomobiel",
+        "com.abnamro.nl.mobile.payments",
+        "com.bunq.android",
+        "com.paypal.android.p2pmobile",
+    )
+
+data class PendingApproval(
+    val id: String = UUID.randomUUID().toString(),
+    val title: String,
+    val summary: String,
+    val source: String,
+    val risk: ActionRisk,
+    val createdAtMs: Long = System.currentTimeMillis(),
+)
+
+sealed interface GateDecision {
+    data object Allowed : GateDecision
+
+    data class Denied(
+        val reason: String,
+    ) : GateDecision
+}
+
+/**
+ * Blocks sensitive apps, then enforces [SafetyMode], and suspends Ask First (and elevated shell in Full Auto) until
+ * [resolve] or the timeout passed to [evaluate].
+ *
+ * The wait lives only in memory. If the process dies, the deferred is gone and a later tap is a no-op, which denies
+ * the call. [onApprovalDismissed] runs when the wait ends so the notification can be cancelled; the notification's
+ * own timeout is a second backstop.
+ */
+class SafetyGateManager(
+    private val settings: SafetySettingsProvider,
+    private val getForegroundPackage: () -> String? = { null },
+    private val onNotifyApprovalNeeded: (PendingApproval, Long) -> Unit = { _, _ -> },
+    private val onApprovalDismissed: (String) -> Unit = {},
+    private val canRequestApproval: () -> Boolean = { true },
+) {
+    private val pendingDeferreds = ConcurrentHashMap<String, CompletableDeferred<Boolean>>()
+    private val _pendingQueue = MutableStateFlow<List<PendingApproval>>(emptyList())
+    val pendingQueue: StateFlow<List<PendingApproval>> = _pendingQueue.asStateFlow()
+
+    suspend fun evaluate(
+        title: String,
+        summary: String,
+        source: String,
+        risk: ActionRisk,
+        timeoutMs: Long = 45_000L,
+        targetPackageOverride: String? = null,
+    ): GateDecision {
+        val foreground = blockedPackage(getForegroundPackage())
+        val target = blockedPackage(targetPackageOverride)
+        if (risk != ActionRisk.WRITE_APP_SETTING) {
+            if (foreground != null) {
+                return GateDecision.Denied("Blocked while sensitive app ($foreground) is in foreground.")
+            }
+            if (target != null) {
+                return GateDecision.Denied("Blocked while sensitive app ($target) is targeted.")
+            }
+        }
+
+        return when (settings.safetyMode.value) {
+            SafetyMode.READ_ONLY -> {
+                if (risk == ActionRisk.READ || risk == ActionRisk.WRITE_APP_SETTING) {
+                    GateDecision.Allowed
+                } else {
+                    GateDecision.Denied("Blocked by READ_ONLY safety mode.")
+                }
+            }
+            SafetyMode.FULL_AUTO -> {
+                if (risk == ActionRisk.ELEVATED_SHELL) {
+                    requestUserApproval(title, summary, source, risk, timeoutMs)
+                } else {
+                    GateDecision.Allowed
+                }
+            }
+            SafetyMode.ASK_FIRST -> {
+                if (risk == ActionRisk.READ) {
+                    GateDecision.Allowed
+                } else {
+                    requestUserApproval(title, summary, source, risk, timeoutMs)
+                }
+            }
+        }
+    }
+
+    /** Called by the in-app approval card or [SafetyApprovalReceiver]. Unknown ids are a no-op. */
+    fun resolve(
+        approvalId: String,
+        allow: Boolean,
+    ) {
+        pendingDeferreds.remove(approvalId)?.complete(allow)
+        _pendingQueue.update { queue -> queue.filterNot { it.id == approvalId } }
+    }
+
+    private fun blockedPackage(candidate: String?): String? {
+        if (candidate.isNullOrBlank()) return null
+        return candidate.takeIf { it in settings.blockedPackages.value }
+    }
+
+    private suspend fun requestUserApproval(
+        title: String,
+        summary: String,
+        source: String,
+        risk: ActionRisk,
+        timeoutMs: Long,
+    ): GateDecision {
+        if (!canRequestApproval()) {
+            return GateDecision.Denied("Safety approval notifications are disabled.")
+        }
+        val request = PendingApproval(title = title, summary = summary, source = source, risk = risk)
+        val deferred = CompletableDeferred<Boolean>()
+        pendingDeferreds[request.id] = deferred
+        _pendingQueue.update { it + request }
+        onNotifyApprovalNeeded(request, timeoutMs)
+
+        val approved =
+            try {
+                withTimeoutOrNull(timeoutMs) { deferred.await() } ?: false
+            } finally {
+                pendingDeferreds.remove(request.id)
+                _pendingQueue.update { queue -> queue.filterNot { it.id == request.id } }
+                onApprovalDismissed(request.id)
+            }
+
+        return if (approved) GateDecision.Allowed else GateDecision.Denied("Denied or timed out by user.")
+    }
+}

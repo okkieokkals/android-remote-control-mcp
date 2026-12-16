@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.services.mcp
 
 import android.content.Context
+import com.danielealbano.androidremotecontrolmcp.core.safety.McpToolSafetyGate
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
@@ -54,6 +55,7 @@ class McpToolRegistration
         private val calendar: CalendarToolDeps,
         private val toolUsageRecorder: ToolUsageRecorder,
         @ApplicationContext private val context: Context,
+        private val safetyGate: McpToolSafetyGate = McpToolSafetyGate.PASS_THROUGH,
     ) {
         /** The indicator of the last [registerAll] (the start's thread), turned off by [releaseToolCallIndicator]. */
         @Volatile
@@ -81,6 +83,7 @@ class McpToolRegistration
                     toolCallIndicator,
                     inFlightToolCalls,
                     toolUsageRecorder,
+                    safetyGate,
                 )
             registerAccessibilityToolBundle(registrar, toolNamePrefix, perms)
             val d = device

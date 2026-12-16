@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_channel_safety_approval_name" translatable="false">Safety approvals</string>
+    <string name="notification_channel_safety_approval_description" translatable="false">Asks before a tool changes the device</string>
+    <string name="safety_approval_allow" translatable="false">Allow</string>
+    <string name="safety_approval_deny" translatable="false">Deny</string>
+</resources>
