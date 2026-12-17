@@ -120,6 +120,14 @@ class SwitchboardViewModel
             }
         }
 
+        fun setEssentialKeyEnabled(enabled: Boolean) {
+            viewModelScope.launch { settingsRepository.setEssentialKeyEnabled(enabled) }
+        }
+
+        fun setIgnoreWhenLocked(ignore: Boolean) {
+            viewModelScope.launch { settingsRepository.setIgnoreWhenLocked(ignore) }
+        }
+
         fun resolve(
             id: String,
             choice: ApprovalChoice,

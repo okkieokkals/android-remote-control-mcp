@@ -60,6 +60,7 @@ class SwitchboardSettingsRepositoryTest {
             assertEquals("", repo.cloudApiKey.value)
             assertEquals(DEFAULT_CLOUD_MODEL, repo.cloudModel.value)
             assertFalse(repo.essentialKeyEnabled.value)
+            assertTrue(repo.ignoreWhenLocked.value)
             assertEquals(DEFAULT_TRIGGER_SLOTS, repo.triggerSlots.value)
 
             val blocked = setOf("com.example.bank")
@@ -73,9 +74,13 @@ class SwitchboardSettingsRepositoryTest {
             repo.setCloudApiKey("test-key")
             repo.setCloudModel("grok-test")
             repo.setEssentialKeyEnabled(true)
+            repo.setIgnoreWhenLocked(false)
             repo.setTriggerSlots(slots)
 
-            val stored = repo.settings.first { it.safetyMode == SafetyMode.READ_ONLY && it.essentialKeyEnabled }
+            val stored =
+                repo.settings.first {
+                    it.safetyMode == SafetyMode.READ_ONLY && it.essentialKeyEnabled && !it.ignoreWhenLocked
+                }
             assertEquals(stored.safetyMode, repo.safetyMode.value)
             assertEquals(blocked, repo.blockedPackages.value)
             assertEquals("http://127.0.0.1:8787/ingest", repo.pcEndpointUrl.value)
@@ -84,6 +89,7 @@ class SwitchboardSettingsRepositoryTest {
             assertEquals("test-key", repo.cloudApiKey.value)
             assertEquals("grok-test", repo.cloudModel.value)
             assertTrue(repo.essentialKeyEnabled.value)
+            assertFalse(repo.ignoreWhenLocked.value)
             assertEquals("custom_action", repo.triggerSlots.value[TriggerSlot.SHORTCUT_1])
             assertEquals(stored, repo.settings.value)
 

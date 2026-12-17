@@ -49,6 +49,7 @@ class SwitchboardSettingsRepository
         val cloudApiKey: StateFlow<String> = settings.mapState { it.cloudApiKey }
         val cloudModel: StateFlow<String> = settings.mapState { it.cloudModel }
         val essentialKeyEnabled: StateFlow<Boolean> = settings.mapState { it.essentialKeyEnabled }
+        val ignoreWhenLocked: StateFlow<Boolean> = settings.mapState { it.ignoreWhenLocked }
         val triggerSlots: StateFlow<Map<String, String>> = settings.mapState { it.triggerSlots }
         val defaultTarget: StateFlow<String> = settings.mapState { it.defaultTarget }
         val promptTemplates: StateFlow<Map<String, String>> = settings.mapState { it.promptTemplates }
@@ -94,6 +95,8 @@ class SwitchboardSettingsRepository
 
         suspend fun setEssentialKeyEnabled(enabled: Boolean) = editSettings { it.copy(essentialKeyEnabled = enabled) }
 
+        suspend fun setIgnoreWhenLocked(ignore: Boolean) = editSettings { it.copy(ignoreWhenLocked = ignore) }
+
         suspend fun setTriggerSlots(slots: Map<String, String>) = editSettings { it.copy(triggerSlots = LinkedHashMap(slots)) }
 
         suspend fun mapTrigger(
@@ -134,6 +137,7 @@ class SwitchboardSettingsRepository
                 cloudApiKey = prefs[SwitchboardPreferenceKeys.cloudApiKey].orEmpty(),
                 cloudModel = prefs[SwitchboardPreferenceKeys.cloudModel] ?: DEFAULT_CLOUD_MODEL,
                 essentialKeyEnabled = prefs[SwitchboardPreferenceKeys.essentialKeyEnabled] ?: false,
+                ignoreWhenLocked = prefs[SwitchboardPreferenceKeys.ignoreWhenLocked] ?: true,
                 triggerSlots = decodeTriggerSlots(prefs[SwitchboardPreferenceKeys.triggerSlots]),
                 defaultTarget = normalizeDefaultTarget(prefs[SwitchboardPreferenceKeys.defaultTarget]),
                 promptTemplates = decodePromptTemplates(prefs[SwitchboardPreferenceKeys.promptTemplates]),
@@ -151,6 +155,7 @@ class SwitchboardSettingsRepository
             prefs[SwitchboardPreferenceKeys.cloudApiKey] = value.cloudApiKey
             prefs[SwitchboardPreferenceKeys.cloudModel] = value.cloudModel
             prefs[SwitchboardPreferenceKeys.essentialKeyEnabled] = value.essentialKeyEnabled
+            prefs[SwitchboardPreferenceKeys.ignoreWhenLocked] = value.ignoreWhenLocked
             prefs[SwitchboardPreferenceKeys.triggerSlots] = encodeTriggerSlots(value.triggerSlots)
             prefs[SwitchboardPreferenceKeys.defaultTarget] = normalizeDefaultTarget(value.defaultTarget)
             prefs[SwitchboardPreferenceKeys.promptTemplates] = encodeStringMap(value.promptTemplates)

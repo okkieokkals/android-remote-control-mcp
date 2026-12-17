@@ -33,6 +33,7 @@ data class SwitchboardSettings(
     val cloudApiKey: String = "",
     val cloudModel: String = DEFAULT_CLOUD_MODEL,
     val essentialKeyEnabled: Boolean = false,
+    val ignoreWhenLocked: Boolean = true,
     val triggerSlots: Map<String, String> = DEFAULT_TRIGGER_SLOTS,
     val defaultTarget: String = DEFAULT_TARGET_AUTO,
     val promptTemplates: Map<String, String> = emptyMap(),
@@ -47,6 +48,7 @@ internal object SwitchboardPreferenceKeys {
     val cloudApiKey = stringPreferencesKey("cloud_api_key")
     val cloudModel = stringPreferencesKey("cloud_model")
     val essentialKeyEnabled = booleanPreferencesKey("essential_key_enabled")
+    val ignoreWhenLocked = booleanPreferencesKey("ignore_when_locked")
     val triggerSlots = stringPreferencesKey("trigger_slots_json")
     val defaultTarget = stringPreferencesKey("default_target")
     val promptTemplates = stringPreferencesKey("prompt_templates_json")

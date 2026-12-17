@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -27,7 +28,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -38,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -77,6 +81,16 @@ fun MappingsPane(
         SectionTitle(stringResource(R.string.switchboard_safety_mode))
         SafetyModeToggle(mode = settings.safetyMode, onSelect = viewModel::setSafetyMode)
         SectionTitle(stringResource(R.string.switchboard_mappings_slots))
+        SettingSwitch(
+            title = stringResource(R.string.switchboard_essential_key_enabled),
+            checked = settings.essentialKeyEnabled,
+            onCheckedChange = viewModel::setEssentialKeyEnabled,
+        )
+        SettingSwitch(
+            title = stringResource(R.string.switchboard_ignore_when_locked),
+            checked = settings.ignoreWhenLocked,
+            onCheckedChange = viewModel::setIgnoreWhenLocked,
+        )
         Text(
             text = stringResource(R.string.switchboard_mappings_essential_hint),
             style = MaterialTheme.typography.bodySmall,
@@ -172,6 +186,30 @@ fun MappingsPane(
                 val uri = Uri.fromParts("package", context.packageName, null)
                 openSettings(context, Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri)
             },
+        )
+    }
+}
+
+@Composable
+private fun SettingSwitch(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier.fillMaxWidth().toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            modifier = Modifier.minimumInteractiveComponentSize(),
         )
     }
 }

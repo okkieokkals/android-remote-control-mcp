@@ -11,6 +11,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -31,7 +32,9 @@ class TriggerSystemTest {
         assertEquals("action_id", EXTRA_ACTION_ID)
         assertEquals("prompt", EXTRA_PROMPT)
         assertEquals("target", EXTRA_TARGET)
+        assertEquals("slot", EXTRA_SLOT)
         assertEquals("SwitchboardTriggers", TRIGGER_LOG_TAG)
+        assertEquals("SwitchboardKey", KEY_LOG_TAG)
         BuiltInAction.entries.forEach { action ->
             assertEquals(action, BuiltInAction.fromId(action.id))
         }
@@ -61,6 +64,41 @@ class TriggerSystemTest {
             assertEquals(DEFAULT_TRIGGER_SLOTS, snapshot)
             snapshot[TriggerSlot.SHORTCUT_1] = "other"
             assertEquals(BuiltInAction.PUSH_SCREEN_TO_PC.id, registry.slots()[TriggerSlot.SHORTCUT_1])
+        }
+
+    @Test
+    fun `a slot extra wins over an action id and a blank slot falls through`() {
+        assertEquals(
+            RunActionRequest.Slot(TriggerSlot.ESSENTIAL_DOUBLE),
+            selectRunAction(TriggerSlot.ESSENTIAL_DOUBLE, BuiltInAction.PUSH_SCREEN_TO_PC.id),
+        )
+        assertEquals(
+            RunActionRequest.Action(BuiltInAction.CYCLE_SAFETY_MODE.id),
+            selectRunAction("  ", BuiltInAction.CYCLE_SAFETY_MODE.id),
+        )
+        assertEquals(
+            RunActionRequest.Slot("essential_double"),
+            selectRunAction("essential_\ndouble", null),
+        )
+        assertNull(selectRunAction(null, null))
+        assertNull(selectRunAction("", " "))
+    }
+
+    @Test
+    fun `dispatchMappedSlot runs the action stored on the essential slot`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val opener = RecordingOpener()
+            val effects = RecordingEffects()
+            val registry = registry("mapped-slot", effects, assistant = opener)
+            registry.dispatchMappedSlot(
+                TriggerSlot.ESSENTIAL_DOUBLE,
+                extraPrompt = "hi",
+                targetOverride = "cloud",
+            )
+            registry.dispatchMappedSlot("shortcut_9")
+            advanceUntilIdle()
+            assertEquals(listOf("hi"), opener.prompts)
+            assertEquals(listOf("unknown slot: shortcut_9"), effects.warnings)
         }
 
     @Test

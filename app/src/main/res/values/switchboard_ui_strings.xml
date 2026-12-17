@@ -29,7 +29,9 @@
     <string name="switchboard_log_push" translatable="false">Push</string>
     <string name="switchboard_log_tool" translatable="false">Tool</string>
     <string name="switchboard_mappings_slots" translatable="false">Trigger slots</string>
-    <string name="switchboard_mappings_essential_hint" translatable="false">Essential Key gestures stay mapped and dormant until Phase 4.</string>
+    <string name="switchboard_essential_key_enabled" translatable="false">Essential Key</string>
+    <string name="switchboard_ignore_when_locked" translatable="false">Ignore when the screen is locked</string>
+    <string name="switchboard_mappings_essential_hint" translatable="false">Nothing\'s own Essential Key handlers may need disabling via scripts/adb-setup.sh before these gestures run.</string>
     <string name="switchboard_mappings_prompt" translatable="false">Prompt template</string>
     <string name="switchboard_mappings_endpoints" translatable="false">Endpoints</string>
     <string name="switchboard_pc_url" translatable="false">PC endpoint URL</string>

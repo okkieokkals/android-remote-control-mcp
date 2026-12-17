@@ -16,6 +16,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.Display
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
@@ -23,6 +24,9 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.TextView
 import com.danielealbano.androidremotecontrolmcp.R
+import com.danielealbano.androidremotecontrolmcp.core.settings.SwitchboardSettingsRepository
+import com.danielealbano.androidremotecontrolmcp.core.triggers.ActionDispatcher
+import com.danielealbano.androidremotecontrolmcp.core.triggers.EssentialKeyBridge
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotPacer
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -46,7 +50,17 @@ class McpAccessibilityService : AccessibilityService() {
         fun nodeCache(): AccessibilityNodeCache
     }
 
+    @EntryPoint
+    @InstallIn(SingletonComponent::class)
+    interface EssentialKeyEntryPoint {
+        fun switchboardSettingsRepository(): SwitchboardSettingsRepository
+
+        fun actionDispatcher(): ActionDispatcher
+    }
+
     private var serviceScope: CoroutineScope? = null
+
+    private var essentialKey: EssentialKeyBridge? = null
 
     private var nodeCache: AccessibilityNodeCache? = null
 
@@ -76,6 +90,7 @@ class McpAccessibilityService : AccessibilityService() {
             )
 
         configureServiceInfo()
+        essentialKey = attachEssentialKey(scope)
 
         toolCallIndicator.onConnected(
             ToolCallIndicatorWindow(
@@ -133,12 +148,25 @@ class McpAccessibilityService : AccessibilityService() {
         Log.w(TAG, "Accessibility service interrupted")
     }
 
+    /**
+     * Consumes the Nothing Essential Key (keyCode 0, scanCode 250) only while that feature is on.
+     * Every other key returns false so the system still handles it.
+     */
+    override fun onKeyEvent(event: KeyEvent): Boolean {
+        val hook = essentialKey ?: return false
+        return runCatching { hook.handle(event) }.getOrElse { error ->
+            Log.w(TAG, "Essential Key handler failed: ${error.javaClass.simpleName}")
+            false
+        }
+    }
+
     override fun onDestroy() {
         Log.i(TAG, "Accessibility service destroying")
 
         // Stop any pending debounced invalidation before tearing down the scope it runs on.
         cacheInvalidationDebouncer?.cancel()
         cacheInvalidationDebouncer = null
+        essentialKey = null
 
         // Flush the node cache — all AccessibilityNodeInfo references become invalid.
         nodeCache?.clear()
@@ -298,9 +326,7 @@ class McpAccessibilityService : AccessibilityService() {
                     AccessibilityEvent.TYPE_WINDOWS_CHANGED or
                     AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
                 feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
-                flags = AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS or
-                    AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or
-                    AccessibilityServiceInfo.FLAG_INPUT_METHOD_EDITOR
+                flags = ESSENTIAL_KEY_ACCESSIBILITY_FLAGS
                 notificationTimeout = NOTIFICATION_TIMEOUT_MS
             }
         if (serviceInfo == null) {
@@ -313,6 +339,24 @@ class McpAccessibilityService : AccessibilityService() {
      * Returns null (and logs) if Hilt is not initialized, in which case cache invalidation
      * becomes a no-op rather than crashing the service.
      */
+    private fun attachEssentialKey(scope: CoroutineScope): EssentialKeyBridge? =
+        try {
+            val entry =
+                EntryPointAccessors.fromApplication(
+                    applicationContext,
+                    EssentialKeyEntryPoint::class.java,
+                )
+            EssentialKeyBridge.attach(
+                context = this,
+                scope = scope,
+                settings = entry.switchboardSettingsRepository(),
+                dispatcher = entry.actionDispatcher(),
+            )
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "Could not attach Essential Key hook", e)
+            null
+        }
+
     private fun resolveNodeCache(): AccessibilityNodeCache? =
         try {
             EntryPointAccessors
@@ -463,6 +507,16 @@ internal fun postWhileConnected(
 ) {
     if (service != null) post(block)
 }
+
+/**
+ * Runtime accessibility flags. Includes key filtering plus the flags this service already used
+ * for view ids, interactive windows, and the input method.
+ */
+internal val ESSENTIAL_KEY_ACCESSIBILITY_FLAGS: Int =
+    AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS or
+        AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or
+        AccessibilityServiceInfo.FLAG_INPUT_METHOD_EDITOR or
+        AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
 
 /**
  * Returns true if [eventType] is a structural window change after which cached node bounds may be

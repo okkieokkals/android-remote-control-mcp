@@ -34,7 +34,7 @@ object TriggerSlot {
  * Default slot to action-id map.
  *
  * The Quick Settings tile cycles the safety mode. Shortcuts 1–4 cover the push and assistant
- * actions. Essential Key taps stay mapped and dormant until Phase 4.
+ * actions. Essential Key taps use the essential_* slots when the key hook is enabled.
  */
 val DEFAULT_TRIGGER_SLOTS: Map<String, String> =
     mapOf(
@@ -132,6 +132,24 @@ class ActionRegistry
                 runCatching { perform(safeActionId, extraPrompt, targetOverride) }
                     .onFailure { error ->
                         effects.report("action $safeActionId failed: ${error.message}", warn = true)
+                    }
+            }
+        }
+
+        override fun dispatchMappedSlot(
+            slot: String,
+            extraPrompt: String?,
+            targetOverride: String?,
+        ) {
+            val safeSlot = sanitizeActionId(slot)
+            if (safeSlot.isBlank()) {
+                effects.report("unknown slot: ", warn = true)
+                return
+            }
+            scope.launch {
+                runCatching { dispatchSlot(safeSlot, extraPrompt, targetOverride) }
+                    .onFailure { error ->
+                        effects.report("slot $safeSlot failed: ${error.message}", warn = true)
                     }
             }
         }
