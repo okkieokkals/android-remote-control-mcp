@@ -14,6 +14,7 @@ import com.danielealbano.androidremotecontrolmcp.core.settings.SwitchboardSettin
 import com.danielealbano.androidremotecontrolmcp.di.SwitchboardScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -48,6 +49,14 @@ val DEFAULT_TRIGGER_SLOTS: Map<String, String> =
         TriggerSlot.ESSENTIAL_TRIPLE to BuiltInAction.CYCLE_SAFETY_MODE.id,
         TriggerSlot.ESSENTIAL_LONG to BuiltInAction.CUSTOM_PROMPT_PUSH.id,
     )
+
+/** Minimum gap between external pushes (RUN_ACTION, shortcuts, the tile, the Essential Key). */
+internal const val EXTERNAL_PUSH_INTERVAL_MS: Long = 2_000L
+
+/** Test hook. Production reads the wall clock. */
+internal object ExternalPushClock {
+    var nowMs: () -> Long = { System.currentTimeMillis() }
+}
 
 /** Push actions routed through [ScreenPush]. The assistant opens the in-app sheet. */
 private val PUSH_ACTION_IDS: Set<String> =
@@ -97,7 +106,8 @@ class AndroidTriggerEffects(
  * Maps trigger slots to action ids and runs them.
  *
  * Unknown ids and unknown slots log a warning and toast. They do not throw.
- * [BuiltInAction.CYCLE_SAFETY_MODE] persists [SafetyMode.next] inside one DataStore edit.
+ * [BuiltInAction.CYCLE_SAFETY_MODE] persists [SafetyMode.nextRestricted] inside one DataStore edit.
+ * That cycle is only Read-Only and Ask First. Full Auto stays on the in-app segmented toggle.
  * The log line stays `cycle_safety_mode OLD -> NEW`; the toast uses the friendly mode name.
  * Push actions hand off to [ScreenPush]. [BuiltInAction.OPEN_CONTROL_ASSISTANT] opens the in-app sheet.
  * A `custom_prompt_push` slot uses its saved prompt template when the caller did not pass one.
@@ -112,6 +122,7 @@ class ActionRegistry
         @SwitchboardScope private val scope: CoroutineScope,
         private val assistant: AssistantOpener,
     ) : ActionDispatcher {
+        private val lastExternalPushAtMs = AtomicLong(0)
         /** Snapshot of the slot map. Mutating the returned map does not change the registry. */
         fun slots(): MutableMap<String, String> = LinkedHashMap(settings.triggerSlots.value)
 
@@ -129,6 +140,10 @@ class ActionRegistry
         ) {
             val safeActionId = sanitizeActionId(actionId)
             scope.launch {
+                if (safeActionId in PUSH_ACTION_IDS && !claimExternalPush()) {
+                    effects.report("push rate limited", warn = true)
+                    return@launch
+                }
                 runCatching { perform(safeActionId, extraPrompt, targetOverride) }
                     .onFailure { error ->
                         effects.report("action $safeActionId failed: ${error.message}", warn = true)
@@ -147,10 +162,16 @@ class ActionRegistry
                 return
             }
             scope.launch {
-                runCatching { dispatchSlot(safeSlot, extraPrompt, targetOverride) }
-                    .onFailure { error ->
-                        effects.report("slot $safeSlot failed: ${error.message}", warn = true)
+                runCatching {
+                    val actionId = settings.readSnapshot().triggerSlots[safeSlot]
+                    if (actionId in PUSH_ACTION_IDS && !claimExternalPush()) {
+                        effects.report("push rate limited", warn = true)
+                        return@runCatching
                     }
+                    dispatchSlot(safeSlot, extraPrompt, targetOverride)
+                }.onFailure { error ->
+                    effects.report("slot $safeSlot failed: ${error.message}", warn = true)
+                }
             }
         }
 
@@ -167,6 +188,15 @@ class ActionRegistry
             }
             val prompt = extraPrompt ?: promptTemplate(snapshot.promptTemplates, slot, actionId)
             perform(actionId, prompt, targetOverride)
+        }
+
+        private fun claimExternalPush(): Boolean {
+            val now = ExternalPushClock.nowMs()
+            while (true) {
+                val previous = lastExternalPushAtMs.get()
+                if (now - previous < EXTERNAL_PUSH_INTERVAL_MS) return false
+                if (lastExternalPushAtMs.compareAndSet(previous, now)) return true
+            }
         }
 
         internal suspend fun perform(

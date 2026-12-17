@@ -20,3 +20,4 @@
 - [x] Phase 3: Switchboard UI tabs, settings, approvals feed, control assistant (3480 tests, 0 failures; fossDebug APK 145326454 bytes). Full ktlintCheck fails on pre-existing files; foss source-set ktlint passes. No device install. No push.
 - [x] Phase 3 e87e08b6 + notes 8fa29fa7 pushed; smoke: assistant/cycle/push run, MainActivity opens, no crash; safety mode restored to READ_ONLY
 - [x] Phase 4: Essential Key gestures, adb-setup script (3494 tests, 0 failures; fossDebug APK 145360158 bytes). Foss ktlint passes. Full ktlintCheck still fails on pre-existing files. shellcheck not installed. No device install. No push.
+- [x] Final review fixes (agy); OAuth default off. fossDebug unit tests 3499, 0 failures. Foss ktlint passes. Geo db and mcp/oauth kept. No release signing, no full-repo ktlint, no Keystore. No device install. No push.

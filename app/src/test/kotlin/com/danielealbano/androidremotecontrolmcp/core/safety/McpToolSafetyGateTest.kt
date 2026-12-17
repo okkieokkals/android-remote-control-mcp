@@ -100,6 +100,29 @@ class McpToolSafetyGateTest {
         assertEquals(null, targetPackageOf("tap", json("package_id" to "a.b")))
         assertEquals(null, targetPackageOf("open_app", null))
         assertEquals(null, targetPackageOf("send_intent", json("component" to "")))
+        val command = "echo secret-token " + "x".repeat(80)
+        val summary =
+            approvalSummary(
+                "shell_exec",
+                json("command" to command, "workdir" to "/tmp", "envs" to "TOKEN=abc"),
+            )
+        assertTrue(summary.startsWith("shell_exec command="))
+        assertTrue(summary.contains("workdir=/tmp"))
+        assertFalse(summary.contains("TOKEN"))
+        assertFalse(summary.contains("MCP tool"))
+        assertFalse(summary.contains("x".repeat(70)))
+        assertEquals(
+            "open_app package=com.example.notes",
+            approvalSummary("open_app", json("package_id" to "com.example.notes")),
+        )
+        assertEquals(
+            "download_from_url path=notes.txt host=files.example",
+            approvalSummary(
+                "download_from_url",
+                json("path" to "notes.txt", "url" to "https://user:pw@files.example/a?token=1"),
+            ),
+        )
+        assertEquals("tap", approvalSummary("tap", json("x" to "1")))
         assertEquals(
             setOf("com.example.notes", "com.bunq.android"),
             targetPackagesOf(

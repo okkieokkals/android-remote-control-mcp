@@ -11,7 +11,6 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** Who asked. Shown on the approval card; it does not change the decision. */
 const val SOURCE_PC_MCP: String = "PC_MCP"
-const val SOURCE_LOCAL_ASSISTANT: String = "LOCAL_ASSISTANT"
 
 /** On-phone control assistant. A label only; the gate does not branch on it. */
 const val SOURCE_ASSISTANT: String = "ASSISTANT"
@@ -25,12 +24,22 @@ enum class SafetyMode {
     FULL_AUTO,
     ;
 
-    /** Order the safety-mode shortcut and Quick Settings tile cycle through. */
+    /** Order the in-app segmented toggle documents. External triggers use [nextRestricted]. */
     fun next(): SafetyMode =
         when (this) {
             READ_ONLY -> ASK_FIRST
             ASK_FIRST -> FULL_AUTO
             FULL_AUTO -> READ_ONLY
+        }
+
+    /**
+     * Shortcut, Quick Settings, Essential Key, and exported `RUN_ACTION` cycle.
+     * Never enters [FULL_AUTO]. [FULL_AUTO] steps down to [READ_ONLY].
+     */
+    fun nextRestricted(): SafetyMode =
+        when (this) {
+            READ_ONLY -> ASK_FIRST
+            ASK_FIRST, FULL_AUTO -> READ_ONLY
         }
 
     /** Tile subtitle and the cycle toast. The log line keeps the enum name. */
@@ -98,6 +107,7 @@ class SafetyGateManager(
     private val onNotifyApprovalNeeded: (PendingApproval, Long) -> Unit = { _, _ -> },
     private val onApprovalDismissed: (String) -> Unit = {},
     private val canRequestApproval: () -> Boolean = { true },
+    private val appUiInForeground: () -> Boolean = { false },
 ) {
     private val pendingDeferreds = ConcurrentHashMap<String, CompletableDeferred<Boolean>>()
     private val _pendingQueue = MutableStateFlow<List<PendingApproval>>(emptyList())
@@ -180,7 +190,9 @@ class SafetyGateManager(
         risk: ActionRisk,
         timeoutMs: Long,
     ): GateDecision {
-        if (!canRequestApproval()) {
+        val notificationsOn = canRequestApproval()
+        val inApp = appUiInForeground()
+        if (!notificationsOn && !inApp) {
             return GateDecision.Denied("Safety approval notifications are disabled.")
         }
         val request =
@@ -197,7 +209,7 @@ class SafetyGateManager(
 
         val approved =
             try {
-                onNotifyApprovalNeeded(request, timeoutMs)
+                if (notificationsOn) onNotifyApprovalNeeded(request, timeoutMs)
                 withTimeoutOrNull(timeoutMs) { deferred.await() } ?: false
             } finally {
                 pendingDeferreds.remove(request.id)

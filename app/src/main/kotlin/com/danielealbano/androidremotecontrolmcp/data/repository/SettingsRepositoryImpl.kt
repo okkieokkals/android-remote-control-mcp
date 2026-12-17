@@ -124,7 +124,7 @@ private fun mapPreferencesToServerConfig(prefs: Preferences): ServerConfig {
             prefs[DOWNLOAD_TIMEOUT_KEY]
                 ?: ServerConfig.DEFAULT_DOWNLOAD_TIMEOUT_SECONDS,
         deviceSlug = prefs[DEVICE_SLUG_KEY] ?: "",
-        oauthEnabled = prefs[OAUTH_ENABLED_KEY] ?: true,
+        oauthEnabled = prefs[OAUTH_ENABLED_KEY] ?: false,
         bearerTokenEnabled = prefs[BEARER_TOKEN_ENABLED_KEY] ?: true,
         publicUrlOverride = prefs[PUBLIC_URL_OVERRIDE_KEY] ?: "",
         toolPermissionsConfig = readToolPermissions(prefs),
@@ -258,7 +258,7 @@ class SettingsRepositoryImpl
 
         override suspend fun updateOauthEnabled(enabled: Boolean) {
             dataStore.edit { prefs ->
-                val old = prefs[OAUTH_ENABLED_KEY] ?: true
+                val old = prefs[OAUTH_ENABLED_KEY] ?: false
                 prefs[OAUTH_ENABLED_KEY] = enabled
                 logToggle("oauth_enabled", old, enabled, R.string.log_subject_oauth)
             }

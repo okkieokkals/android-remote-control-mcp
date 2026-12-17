@@ -317,15 +317,43 @@ class EssentialKeyGestureDetectorTest {
         runCurrent()
     }
 
+    @Test
+    fun `repeat, canceled, and an up without a down do not fire a tap`() =
+        runTest {
+            val gestures = mutableListOf<KeyGesture>()
+            val detector = detector(gestures)
+            assertTrue(detector.handleKeyEvent(key(KeyEvent.ACTION_UP)))
+            assertTrue(detector.handleKeyEvent(key(KeyEvent.ACTION_DOWN, repeatCount = 2)))
+            advanceTimeBy(WINDOW_MS)
+            runCurrent()
+            assertEquals(emptyList<KeyGesture>(), gestures)
+
+            assertTrue(detector.handleKeyEvent(key(KeyEvent.ACTION_DOWN)))
+            assertTrue(detector.handleKeyEvent(key(KeyEvent.ACTION_DOWN, repeatCount = 1)))
+            assertTrue(detector.handleKeyEvent(key(KeyEvent.ACTION_UP, flags = KeyEvent.FLAG_CANCELED)))
+            advanceTimeBy(WINDOW_MS)
+            runCurrent()
+            assertEquals(emptyList<KeyGesture>(), gestures)
+
+            tap(detector)
+            advanceTimeBy(WINDOW_MS)
+            runCurrent()
+            assertEquals(listOf(KeyGesture.SINGLE), gestures)
+        }
+
     private fun key(
         action: Int,
         keyCode: Int = KeyEvent.KEYCODE_UNKNOWN,
         scanCode: Int = ESSENTIAL_SCAN,
+        repeatCount: Int = 0,
+        flags: Int = 0,
     ): KeyEvent {
         val event = mockk<KeyEvent>()
         every { event.action } returns action
         every { event.keyCode } returns keyCode
         every { event.scanCode } returns scanCode
+        every { event.repeatCount } returns repeatCount
+        every { event.flags } returns flags
         return event
     }
 

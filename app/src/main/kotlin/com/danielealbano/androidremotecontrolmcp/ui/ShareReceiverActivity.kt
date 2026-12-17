@@ -8,6 +8,7 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.lifecycleScope
+import com.danielealbano.androidremotecontrolmcp.core.routing.ContextBundler
 import com.danielealbano.androidremotecontrolmcp.core.routing.ShareImageEncoder
 import com.danielealbano.androidremotecontrolmcp.core.routing.SwitchboardPush
 import com.danielealbano.androidremotecontrolmcp.services.sharing.SharedContentClassifier
@@ -47,6 +48,9 @@ class ShareReceiverActivity : ComponentActivity() {
     @Inject
     lateinit var shareImageEncoder: ShareImageEncoder
 
+    @Inject
+    lateinit var bundler: ContextBundler
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // launchMode is `standard`, so every share starts a fresh instance handled here in onCreate;
@@ -68,6 +72,7 @@ class ShareReceiverActivity : ComponentActivity() {
     }
 
     private suspend fun handleIntent(intent: Intent) {
+        if (bundler.blockedPackageOrNull("share") != null) return
         when (intent.action) {
             Intent.ACTION_SEND -> handleSend(intent)
             Intent.ACTION_SEND_MULTIPLE -> handleSendMultiple(intent)
@@ -175,6 +180,9 @@ class ShareReceiverActivity : ComponentActivity() {
             }
         } catch (e: IOException) {
             Log.w(TAG, "Failed to read shared stream", e)
+            null
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Shared stream grant was revoked", e)
             null
         }
 

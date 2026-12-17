@@ -35,13 +35,13 @@ class RunningStatusTest {
     }
 
     @Test
-    @DisplayName("with the default settings: OAuth on, no override, HTTPS off")
+    @DisplayName("with the default settings: OAuth off, no override, HTTPS off")
     fun defaultSettings() {
         val status = runningStatus(ServerConfig())
 
         assertEquals(ServerConfig.DEFAULT_PORT, status.port)
         assertEquals(ServerConfig().bindHost, status.bindingAddress)
-        assertEquals(true, status.oauthEnabled)
+        assertEquals(false, status.oauthEnabled)
         assertEquals("", status.publicUrlOverride)
         assertEquals(false, status.httpsEnabled)
     }

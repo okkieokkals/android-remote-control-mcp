@@ -1505,12 +1505,15 @@ class SettingsRepositoryImplTest {
                         "{\"disabledTools\":[\"tap\"],\"disabledParams\":{}}"
                 }
                 val stored = repository.getServerConfig().toolPermissionsConfig
-                assertEquals(setOf("tap", "wake_screen"), stored.disabledTools)
+                assertEquals(setOf("tap") + ToolPermissionsConfig.OFF_BY_DEFAULT_TOOLS, stored.disabledTools)
 
                 repository.updateToolEnabled("wake_screen", true)
 
                 val turnedOn = repository.getServerConfig().toolPermissionsConfig
-                assertEquals(setOf("tap"), turnedOn.disabledTools)
+                assertEquals(
+                    setOf("tap") + (ToolPermissionsConfig.OFF_BY_DEFAULT_TOOLS - setOf("wake_screen")),
+                    turnedOn.disabledTools,
+                )
             }
 
         @Test
@@ -1622,12 +1625,12 @@ class SettingsRepositoryImplTest {
         private val bearerTokenEnabledInitializedKey = booleanPreferencesKey("bearer_token_enabled_initialized")
 
         @Test
-        fun `fresh install enables bearer with generated token and oauth enabled`() =
+        fun `fresh install enables bearer with generated token and leaves oauth off`() =
             testScope.runTest {
                 val config = repository.getServerConfig()
                 assertTrue(config.bearerTokenEnabled)
                 assertTrue(config.bearerToken.isNotEmpty())
-                assertTrue(config.oauthEnabled)
+                assertFalse(config.oauthEnabled)
             }
 
         @Test

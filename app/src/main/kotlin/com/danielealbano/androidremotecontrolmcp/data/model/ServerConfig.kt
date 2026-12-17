@@ -28,7 +28,8 @@ package com.danielealbano.androidremotecontrolmcp.data.model
  * @property deviceSlug Optional device identifier slug for tool name prefix
  *   (letters, digits, underscores; max 20 chars).
  * @property oauthEnabled Whether the self-contained OAuth 2.1 authorization server is enabled
- *   (default true). When enabled, `/mcp` additionally accepts issued OAuth access tokens.
+ *   (default false). When enabled, `/mcp` additionally accepts issued OAuth access tokens.
+ *   The `mcp/oauth/` implementation stays in the app; a fresh install leaves the switch off.
  * @property bearerTokenEnabled Whether static bearer-token authentication is enabled (default true).
  *   Decoupled from the token value: disabling keeps the value; enabling with an empty value
  *   auto-generates a token.
@@ -53,7 +54,7 @@ data class ServerConfig(
     val blockLocalNetworkDownloads: Boolean = false,
     val downloadTimeoutSeconds: Int = DEFAULT_DOWNLOAD_TIMEOUT_SECONDS,
     val deviceSlug: String = "",
-    val oauthEnabled: Boolean = true,
+    val oauthEnabled: Boolean = false,
     val bearerTokenEnabled: Boolean = true,
     val publicUrlOverride: String = "",
     val toolPermissionsConfig: ToolPermissionsConfig = ToolPermissionsConfig(),

@@ -97,7 +97,7 @@ class SwitchboardShortcutManager
                     val launch =
                         Intent(RUN_ACTION)
                             .setClassName(context.packageName, ShortcutTriggerActivity::class.java.name)
-                            .putExtra(EXTRA_ACTION_ID, plan.actionId)
+                            .putExtra(EXTRA_SLOT, plan.slot)
                     ShortcutInfoCompat
                         .Builder(context, plan.slot)
                         .setShortLabel(shortLabel)

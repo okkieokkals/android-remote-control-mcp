@@ -39,7 +39,15 @@ data class ToolPermissionsConfig(
          * The tools that start in [disabledTools], so they are off until the user turns them on in Settings,
          * MCP Tools.
          */
-        val OFF_BY_DEFAULT_TOOLS: Set<String> = setOf("wake_screen")
+        val OFF_BY_DEFAULT_TOOLS: Set<String> =
+            setOf(
+                "wake_screen",
+                "shell_exec",
+                "shell_start",
+                "shell_output",
+                "shell_kill",
+                "shell_list",
+            )
 
         fun fromJson(json: String): ToolPermissionsConfig? =
             try {

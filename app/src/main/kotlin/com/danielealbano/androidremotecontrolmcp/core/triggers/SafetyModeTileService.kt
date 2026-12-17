@@ -18,7 +18,7 @@ import javax.inject.Inject
 /**
  * Quick Settings tile. Subtitle is the friendly safety-mode name.
  * [SafetyMode.READ_ONLY] is inactive; Ask First and Full Auto are active.
- * Click unlocks the device, then cycles the mode.
+ * Click unlocks the device, then runs the action mapped to [TriggerSlot.QS_TILE].
  */
 @AndroidEntryPoint
 class SafetyModeTileService : TileService() {
@@ -53,7 +53,7 @@ class SafetyModeTileService : TileService() {
     override fun onClick() {
         super.onClick()
         unlockAndRun {
-            actionDispatcher.dispatch(BuiltInAction.CYCLE_SAFETY_MODE.id)
+            actionDispatcher.dispatchMappedSlot(TriggerSlot.QS_TILE)
         }
     }
 

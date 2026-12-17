@@ -8,7 +8,7 @@ The accessibility service is the trust boundary, since a client that can use it 
 
 ## Authentication
 
-A request to `/mcp` is accepted when it carries the static bearer token or a valid OAuth access token issued by the app, and two independent switches in Settings, Access, both on by default, decide whether each method is accepted, while the token itself is generated once at the first launch, kept across updates, and can be viewed, copied or regenerated in the app. Clearing the token while the bearer token is on makes every request fail with 401 instead of opening the server, and the server accepts requests without authentication only when both switches are off, which the app does only after a warning and a confirmation, since anyone who reaches the server then controls the phone.
+A request to `/mcp` is accepted when it carries the static bearer token or a valid OAuth access token issued by the app, and two independent switches in Settings, Access, decide whether each method is accepted, with the bearer token on by default and OAuth off by default, while the token itself is generated once at the first launch, kept across updates, and can be viewed, copied or regenerated in the app. Clearing the token while the bearer token is on makes every request fail with 401 instead of opening the server, and the server accepts requests without authentication only when both switches are off, which the app does only after a warning and a confirmation, since anyone who reaches the server then controls the phone.
 
 ## Network exposure
 

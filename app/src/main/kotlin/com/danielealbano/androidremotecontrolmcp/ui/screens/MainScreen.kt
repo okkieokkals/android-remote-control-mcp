@@ -11,6 +11,8 @@ import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -55,6 +57,7 @@ fun MainScreen(
     var pendingSettingsRoute by rememberSaveable { mutableStateOf<String?>(null) }
     val availableUpdate by updateViewModel.availableUpdate.collectAsStateWithLifecycle()
     val assistantOpen by switchboardViewModel.assistantOpen.collectAsStateWithLifecycle()
+    val pendingApprovals by switchboardViewModel.pending.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(assistantOpen) {
         if (assistantOpen) selectedTabRoute = TopLevelRoute.Switchboard.route
@@ -91,7 +94,22 @@ fun MainScreen(
                         selected = selectedTabRoute == route.route,
                         onClick = { selectedTabRoute = route.route },
                         // Decorative: the label below says it
-                        icon = { Icon(icon, contentDescription = null) },
+                        icon = {
+                            val count = pendingApprovals.size
+                            if (route == TopLevelRoute.Switchboard && count > 0) {
+                                BadgedBox(
+                                    badge = {
+                                        Badge {
+                                            Text(stringResource(R.string.switchboard_pending_count, count))
+                                        }
+                                    },
+                                ) {
+                                    Icon(icon, contentDescription = null)
+                                }
+                            } else {
+                                Icon(icon, contentDescription = null)
+                            }
+                        },
                         label = { Text(label) },
                     )
                 }

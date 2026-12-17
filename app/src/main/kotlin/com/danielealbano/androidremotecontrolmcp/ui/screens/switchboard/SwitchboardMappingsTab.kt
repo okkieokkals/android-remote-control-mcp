@@ -3,12 +3,15 @@
 package com.danielealbano.androidremotecontrolmcp.ui.screens.switchboard
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -59,6 +62,7 @@ private data class PermissionSnapshot(
     val accessibility: Boolean,
     val notifications: Boolean,
     val writeSecureSettings: Boolean,
+    val writeSettings: Boolean,
 )
 
 @Composable
@@ -69,7 +73,9 @@ fun MappingsPane(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val permissions = rememberPermissionSnapshot()
+    val lanePing by viewModel.lanePing.collectAsStateWithLifecycle()
     var packageDraft by remember { mutableStateOf("") }
+    var copied by remember { mutableStateOf(false) }
     Column(
         modifier =
             modifier
@@ -135,6 +141,17 @@ fun MappingsPane(
             value = settings.cloudModel,
             onSave = viewModel::setCloudModel,
         )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = viewModel::pingPc) {
+                Text(stringResource(R.string.switchboard_ping_pc))
+            }
+            OutlinedButton(onClick = viewModel::pingCloud) {
+                Text(stringResource(R.string.switchboard_ping_cloud))
+            }
+        }
+        if (lanePing.isNotBlank()) {
+            Text(lanePing, style = MaterialTheme.typography.bodyMedium)
+        }
         SectionTitle(stringResource(R.string.switchboard_blocked_apps))
         settings.blockedPackages.sorted().forEach { pkg ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -187,8 +204,43 @@ fun MappingsPane(
                 openSettings(context, Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri)
             },
         )
+        PermissionRow(
+            title = stringResource(R.string.switchboard_permission_write_settings),
+            granted = permissions.writeSettings,
+            hint = stringResource(R.string.switchboard_permission_write_settings_hint),
+            onOpen = {
+                openSettings(context, Settings.ACTION_MANAGE_WRITE_SETTINGS) { intent ->
+                    intent.data = Uri.parse("package:${context.packageName}")
+                }
+            },
+        )
+        val grantSnippet = adbGrantSnippet(context.packageName)
+        SelectionContainer {
+            Text(
+                text = grantSnippet,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        OutlinedButton(
+            onClick = {
+                val clipboard = context.getSystemService(ClipboardManager::class.java)
+                clipboard.setPrimaryClip(ClipData.newPlainText("adb", grantSnippet))
+                copied = true
+            },
+        ) {
+            Text(
+                stringResource(
+                    if (copied) R.string.switchboard_adb_grant_copied else R.string.switchboard_adb_grant_copy,
+                ),
+            )
+        }
     }
 }
+
+private fun adbGrantSnippet(packageName: String): String =
+    "adb shell pm grant $packageName android.permission.WRITE_SECURE_SETTINGS\n" +
+        "adb shell appops set $packageName WRITE_SETTINGS allow"
 
 @Composable
 private fun SettingSwitch(
@@ -305,6 +357,7 @@ private fun readPermissions(context: Context): PermissionSnapshot =
                 context,
                 Manifest.permission.WRITE_SECURE_SETTINGS,
             ) == PackageManager.PERMISSION_GRANTED,
+        writeSettings = Settings.System.canWrite(context),
     )
 
 private fun openSettings(

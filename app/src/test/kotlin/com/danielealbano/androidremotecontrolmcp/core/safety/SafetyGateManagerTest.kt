@@ -21,6 +21,9 @@ class SafetyGateManagerTest {
         assertEquals(SafetyMode.ASK_FIRST, SafetyMode.READ_ONLY.next())
         assertEquals(SafetyMode.FULL_AUTO, SafetyMode.ASK_FIRST.next())
         assertEquals(SafetyMode.READ_ONLY, SafetyMode.FULL_AUTO.next())
+        assertEquals(SafetyMode.ASK_FIRST, SafetyMode.READ_ONLY.nextRestricted())
+        assertEquals(SafetyMode.READ_ONLY, SafetyMode.ASK_FIRST.nextRestricted())
+        assertEquals(SafetyMode.READ_ONLY, SafetyMode.FULL_AUTO.nextRestricted())
     }
 
     @Test
@@ -38,7 +41,7 @@ class SafetyGateManagerTest {
             assertEquals(GateDecision.Allowed, gate.evaluate("r", "r", SOURCE_PC_MCP, ActionRisk.READ))
             assertEquals(
                 GateDecision.Allowed,
-                gate.evaluate("s", "s", SOURCE_LOCAL_ASSISTANT, ActionRisk.WRITE_APP_SETTING),
+                gate.evaluate("s", "s", SOURCE_ASSISTANT, ActionRisk.WRITE_APP_SETTING),
             )
             assertEquals(
                 GateDecision.Denied("Blocked by READ_ONLY safety mode."),
@@ -166,7 +169,7 @@ class SafetyGateManagerTest {
             )
             assertEquals(
                 GateDecision.Allowed,
-                gate.evaluate("setting", "setting", SOURCE_LOCAL_ASSISTANT, ActionRisk.WRITE_APP_SETTING),
+                gate.evaluate("setting", "setting", SOURCE_ASSISTANT, ActionRisk.WRITE_APP_SETTING),
             )
             assertTrue(gate.pendingQueue.value.isEmpty())
         }
@@ -193,7 +196,7 @@ class SafetyGateManagerTest {
             val gate = gate(SafetyMode.READ_ONLY, foreground = "com.ing.mobile")
             assertEquals(
                 GateDecision.Allowed,
-                gate.evaluate("setting", "setting", SOURCE_LOCAL_ASSISTANT, ActionRisk.WRITE_APP_SETTING),
+                gate.evaluate("setting", "setting", SOURCE_ASSISTANT, ActionRisk.WRITE_APP_SETTING),
             )
             assertEquals(
                 GateDecision.Denied("Blocked while sensitive app (com.ing.mobile) is in foreground."),
@@ -216,6 +219,29 @@ class SafetyGateManagerTest {
                 gate.evaluate("tap", "tap", SOURCE_PC_MCP, ActionRisk.WRITE_DEVICE_OR_UI),
             )
             assertFalse(notified)
+            assertTrue(gate.pendingQueue.value.isEmpty())
+        }
+
+    @Test
+    fun `ask first with the app in front queues when notifications are off and times out`() =
+        runTest {
+            var notified = false
+            val gate =
+                SafetyGateManager(
+                    settings = InMemorySafetySettings(SafetyMode.ASK_FIRST),
+                    onNotifyApprovalNeeded = { _, _ -> notified = true },
+                    canRequestApproval = { false },
+                    appUiInForeground = { true },
+                )
+            val waiting =
+                async {
+                    gate.evaluate("tap", "tap", SOURCE_PC_MCP, ActionRisk.WRITE_DEVICE_OR_UI, timeoutMs = 1_000)
+                }
+            runCurrent()
+            assertEquals(1, gate.pendingQueue.value.size)
+            assertFalse(notified)
+            advanceTimeBy(1_000)
+            assertEquals(GateDecision.Denied("Denied or timed out by user."), waiting.await())
             assertTrue(gate.pendingQueue.value.isEmpty())
         }
 

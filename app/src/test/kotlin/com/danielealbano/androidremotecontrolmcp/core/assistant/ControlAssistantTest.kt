@@ -6,6 +6,7 @@ import com.danielealbano.androidremotecontrolmcp.core.routing.DualLaneDispatcher
 import com.danielealbano.androidremotecontrolmcp.core.safety.InMemorySafetySettings
 import com.danielealbano.androidremotecontrolmcp.core.safety.SafetyGateManager
 import com.danielealbano.androidremotecontrolmcp.core.safety.SafetyMode
+import com.danielealbano.androidremotecontrolmcp.core.triggers.TriggerEffects
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -127,6 +128,15 @@ class ControlAssistantTest {
             SafetyGateManager(InMemorySafetySettings(SafetyMode.FULL_AUTO)),
             writer,
             ActivityLog(),
+            object : TriggerEffects {
+                override fun report(
+                    message: String,
+                    warn: Boolean,
+                    toastMessage: String?,
+                ) = Unit
+
+                override fun refreshSafetyTile() = Unit
+            },
         )
 }
 
@@ -134,11 +144,19 @@ private class MemorySettings : AppSettingsStore {
     var mode: SafetyMode? = null
     var essential: Boolean? = null
 
+    override suspend fun currentSafetyMode(): SafetyMode = mode ?: SafetyMode.READ_ONLY
+
     override suspend fun setSafetyMode(mode: SafetyMode) {
         this.mode = mode
     }
 
     override suspend fun setPcEndpoint(url: String) = Unit
+
+    override suspend fun setCloudApiUrl(url: String) = Unit
+
+    override suspend fun setCloudApiKey(key: String) = Unit
+
+    override suspend fun setPcBearerToken(token: String) = Unit
 
     override suspend fun setEssentialKeyEnabled(enabled: Boolean) {
         essential = enabled

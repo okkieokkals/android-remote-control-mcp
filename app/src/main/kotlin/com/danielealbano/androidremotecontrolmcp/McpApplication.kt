@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.util.Log
 import androidx.hilt.work.HiltWorkerFactory
+import com.danielealbano.androidremotecontrolmcp.core.safety.AppUiVisibility
 import com.danielealbano.androidremotecontrolmcp.core.triggers.ActionDispatcher
 import com.danielealbano.androidremotecontrolmcp.core.triggers.SwitchboardShortcutManager
 import com.danielealbano.androidremotecontrolmcp.core.triggers.TriggerBridge
@@ -42,6 +43,9 @@ class McpApplication :
     @Inject
     lateinit var switchboardShortcuts: SwitchboardShortcutManager
 
+    @Inject
+    lateinit var appUiVisibility: AppUiVisibility
+
     // Android keeps channel names and descriptions in the language they were registered in
     private val channelLanguages = LanguageChangeCallback { context -> McpNotificationChannels.createAll(context) }
 
@@ -70,6 +74,7 @@ class McpApplication :
         // Cold-start RUN_ACTION intents (shortcuts, Automate, the QS tile) need the dispatcher
         // and the dynamic shortcuts before the first activity runs. The approval channel is
         // registered with the other channels below.
+        registerActivityLifecycleCallbacks(appUiVisibility)
         TriggerBridge.dispatcher = switchboardActions
         switchboardShortcuts.ensureStarted()
         McpNotificationChannels.createAll(this)

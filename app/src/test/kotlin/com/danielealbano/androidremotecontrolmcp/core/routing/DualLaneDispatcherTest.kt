@@ -207,6 +207,44 @@ class DualLaneDispatcherTest {
         }
 
     @Test
+    fun `a pathless pc url probes that host health and a blank pc target does not call cloud`() =
+        runBlocking {
+            assertEquals("http://127.0.0.1:8787/health", pcHealthUrl("http://127.0.0.1:8787"))
+            assertEquals("http://127.0.0.1:8787/health", pcHealthUrl("http://127.0.0.1:8787/ingest"))
+            assertEquals("http://127.0.0.1:8787/v1/health", pcHealthUrl("http://127.0.0.1:8787/v1/ingest"))
+            val engine =
+                MockEngine { request ->
+                    if (request.url.encodedPath == "/health") {
+                        respond("ok", HttpStatusCode.OK)
+                    } else {
+                        respond("""{"ok":true}""", HttpStatusCode.OK)
+                    }
+                }
+            val result =
+                dispatcher(engine).pushBundle(
+                    bundle,
+                    config().copy(pcEndpointUrl = "http://127.0.0.1:8787"),
+                    null,
+                )
+            assertTrue(result is DispatchResult.DeliveredToPc)
+            assertEquals("/health", engine.requestHistory.first().url.encodedPath)
+            assertEquals(8787, engine.requestHistory.first().url.port)
+            assertEquals(2, engine.requestHistory.size)
+
+            val cloud = MockEngine { respond("cloud", HttpStatusCode.OK) }
+            val blocked =
+                dispatcher(cloud).pushBundle(
+                    bundle,
+                    config().copy(pcEndpointUrl = " "),
+                    "pc",
+                )
+            assertTrue(blocked is DispatchResult.Error)
+            assertEquals("pc", (blocked as DispatchResult.Error).route)
+            assertTrue(blocked.message.contains("blank"))
+            assertTrue(cloud.requestHistory.isEmpty())
+        }
+
+    @Test
     fun `target cloud skips the PC probe`() =
         runBlocking {
             val engine = MockEngine { respond("""{"id":"cloud"}""", HttpStatusCode.OK) }

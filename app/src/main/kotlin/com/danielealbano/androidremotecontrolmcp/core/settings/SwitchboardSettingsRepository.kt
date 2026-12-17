@@ -58,6 +58,8 @@ class SwitchboardSettingsRepository
 
         /**
          * Advances the persisted mode inside one [DataStore.edit] transaction.
+         * External triggers only: [SafetyMode.nextRestricted], so this never enters [SafetyMode.FULL_AUTO].
+         * The in-app segmented toggle uses [setSafetyMode] and can still select all three modes.
          * Returns the mode that was stored and the mode that replaced it.
          * Does not read [safetyMode]'s in-memory value, which is still the default until hydration.
          */
@@ -67,7 +69,7 @@ class SwitchboardSettingsRepository
             dataStore.edit { prefs ->
                 val current = decode(prefs)
                 previous = current.safetyMode
-                next = current.safetyMode.next()
+                next = current.safetyMode.nextRestricted()
                 write(prefs, current.copy(safetyMode = next))
             }
             return previous to next

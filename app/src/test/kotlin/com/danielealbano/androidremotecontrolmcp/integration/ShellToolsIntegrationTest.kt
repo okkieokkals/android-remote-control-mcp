@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.integration
 
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
+import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
@@ -75,6 +76,12 @@ class ShellToolsIntegrationTest {
             "/scratch",
         )
     private val deps = base.copy(shellToolContext = context)
+    private val shellPerms =
+        ToolPermissionsConfig(
+            disabledTools =
+                ToolPermissionsConfig.OFF_BY_DEFAULT_TOOLS -
+                    setOf("shell_exec", "shell_start", "shell_output", "shell_kill", "shell_list"),
+        )
 
     @BeforeEach
     fun setUp() {
@@ -107,7 +114,7 @@ class ShellToolsIntegrationTest {
     @Test
     fun `exec runs a real command over MCP`() =
         runBlocking {
-            McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
+            McpIntegrationTestHelper.withTestApplication(deps, perms = shellPerms) { client, _ ->
                 val json = client.exec("printf ok; exit 2").json()
 
                 assertEquals(2, json["exit_code"]?.jsonPrimitive?.int)
@@ -119,7 +126,7 @@ class ShellToolsIntegrationTest {
     fun `exec backgrounds at the foreground cap`() =
         runBlocking {
             shell { copy(limits = limits + (ShellLimit.FOREGROUND_WAIT_SECONDS to 10)) }
-            McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
+            McpIntegrationTestHelper.withTestApplication(deps, perms = shellPerms) { client, _ ->
                 val started = client.exec("sleep 12; echo late").json()
                 assertEquals("running", started["state"]?.jsonPrimitive?.content)
                 val id = started["process_id"]?.jsonPrimitive?.int
@@ -150,7 +157,7 @@ class ShellToolsIntegrationTest {
     fun `elevated exec runs through the elevated backend`() =
         runBlocking {
             shell { copy(elevationEnabled = true, autoAllowElevation = true) }
-            McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
+            McpIntegrationTestHelper.withTestApplication(deps, perms = shellPerms) { client, _ ->
                 val call =
                     async {
                         client.exec("id", mapOf("elevated" to true, "justification" to "check the uid")).json()
@@ -179,7 +186,7 @@ class ShellToolsIntegrationTest {
     fun `blocklist refusal is an isError result`() =
         runBlocking {
             shell { copy(blocklist = listOf("*rm *")) }
-            McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
+            McpIntegrationTestHelper.withTestApplication(deps, perms = shellPerms) { client, _ ->
                 val result = client.exec("rm -rf x")
 
                 assertEquals(true, result.isError)
@@ -190,7 +197,7 @@ class ShellToolsIntegrationTest {
     @Test
     fun `elevation disabled refusal`() =
         runBlocking {
-            McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
+            McpIntegrationTestHelper.withTestApplication(deps, perms = shellPerms) { client, _ ->
                 val result = client.exec("id", mapOf("elevated" to true, "justification" to "why"))
 
                 assertEquals(true, result.isError)
@@ -201,7 +208,7 @@ class ShellToolsIntegrationTest {
     @Test
     fun `invalid params are isError results`() =
         runBlocking {
-            McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
+            McpIntegrationTestHelper.withTestApplication(deps, perms = shellPerms) { client, _ ->
                 val result = client.callTool(name = "android_shell_exec", arguments = mapOf("command" to "ls"))
 
                 assertEquals(true, result.isError)
@@ -212,7 +219,7 @@ class ShellToolsIntegrationTest {
     @Test
     fun `kill and list`() =
         runBlocking {
-            McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
+            McpIntegrationTestHelper.withTestApplication(deps, perms = shellPerms) { client, _ ->
                 val started =
                     client
                         .callTool(
@@ -233,7 +240,7 @@ class ShellToolsIntegrationTest {
     @Test
     fun `tools are listed with the device slug prefix`() =
         runBlocking {
-            McpIntegrationTestHelper.withTestApplication(deps, deviceSlug = "pixel7") { client, _ ->
+            McpIntegrationTestHelper.withTestApplication(deps, deviceSlug = "pixel7", perms = shellPerms) { client, _ ->
                 val names = client.listTools().tools.map { it.name }
 
                 assertTrue(names.contains("android_pixel7_shell_exec"), names.toString())

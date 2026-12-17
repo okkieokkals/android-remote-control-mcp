@@ -21,6 +21,7 @@
     <string name="switchboard_assistant_send" translatable="false">Send</string>
     <string name="switchboard_assistant_no_key" translatable="false">Add a cloud API key in Mappings &amp; Settings. The assistant stays off until a key is saved.</string>
     <string name="switchboard_assistant_close" translatable="false">Close assistant</string>
+    <string name="switchboard_assistant_clear" translatable="false">Clear</string>
     <string name="switchboard_approval_remaining" translatable="false">%1$ds left</string>
     <string name="switchboard_approval_timed_out" translatable="false">Timed out</string>
     <string name="switchboard_approvals_empty" translatable="false">No pending approvals</string>
@@ -55,6 +56,13 @@
     <string name="switchboard_permission_missing" translatable="false">Not granted</string>
     <string name="switchboard_permission_open_settings" translatable="false">Open settings</string>
     <string name="switchboard_permission_secure_hint" translatable="false">This permission is granted with adb shell pm grant. The button opens app info.</string>
+    <string name="switchboard_permission_write_settings" translatable="false">WRITE_SETTINGS</string>
+    <string name="switchboard_permission_write_settings_hint" translatable="false">System settings such as brightness need this appop. Copy the adb lines below.</string>
+    <string name="switchboard_adb_grant_copy" translatable="false">Copy adb grant</string>
+    <string name="switchboard_adb_grant_copied" translatable="false">Copied</string>
+    <string name="switchboard_ping_pc" translatable="false">Test PC</string>
+    <string name="switchboard_ping_cloud" translatable="false">Test Cloud</string>
+    <string name="switchboard_pending_count" translatable="false">%1$d</string>
     <string name="switchboard_show_secret" translatable="false">Show secret</string>
     <string name="switchboard_hide_secret" translatable="false">Hide secret</string>
     <string name="switchboard_slot_shortcut_1" translatable="false">Shortcut 1</string>

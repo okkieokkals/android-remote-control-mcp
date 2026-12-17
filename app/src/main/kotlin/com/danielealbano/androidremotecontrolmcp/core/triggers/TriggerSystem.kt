@@ -133,7 +133,12 @@ class EssentialKeyGestureDetector(
 
         when (event.action) {
             KeyEvent.ACTION_DOWN -> {
-                if (isKeyDown) return true
+                if (event.flags and KeyEvent.FLAG_CANCELED != 0) {
+                    isKeyDown = false
+                    longPressJob?.cancel()
+                    return true
+                }
+                if (event.repeatCount > 0 || isKeyDown) return true
                 isKeyDown = true
                 longPressFired = false
                 multiTapJob?.cancel()
@@ -152,6 +157,11 @@ class EssentialKeyGestureDetector(
             }
 
             KeyEvent.ACTION_UP -> {
+                if (event.flags and KeyEvent.FLAG_CANCELED != 0 || !isKeyDown) {
+                    isKeyDown = false
+                    longPressJob?.cancel()
+                    return true
+                }
                 isKeyDown = false
                 longPressJob?.cancel()
                 if (longPressFired) return true

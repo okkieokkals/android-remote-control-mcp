@@ -92,6 +92,13 @@ run() {
   fi
 }
 
+# Single-quote a value for the device shell. Embedded quotes become '\''.
+quote_for_remote_sh() {
+  local value=$1
+  local escaped=${value//\'/\'\\\'\'}
+  printf "'%s'" "$escaped"
+}
+
 if [[ -z "$SERIAL" ]]; then
   if [[ "$DRY_RUN" -eq 1 ]]; then
     echo "dry-run needs -s or ADB_SERIAL" >&2
@@ -124,6 +131,7 @@ fi
 run adb -s "$SERIAL" install -r "$APK"
 run adb -s "$SERIAL" shell pm grant "$PACKAGE" android.permission.WRITE_SECURE_SETTINGS
 run adb -s "$SERIAL" shell pm grant "$PACKAGE" android.permission.POST_NOTIFICATIONS
+run adb -s "$SERIAL" shell appops set "$PACKAGE" WRITE_SETTINGS allow
 
 # Append this service to enabled_accessibility_services. Never replace the existing list.
 accessibility_script=$(
@@ -164,10 +172,9 @@ if [[ -n "${SWITCHBOARD_BEARER_TOKEN:-}" ]]; then
       --es bearer_token
     printf '%s\n' '<redacted>'
   else
-    adb -s "$SERIAL" shell am broadcast \
-      -a "${PACKAGE}.ADB_CONFIGURE" \
-      -n "$receiver" \
-      --es bearer_token "$SWITCHBOARD_BEARER_TOKEN"
+    quoted_token="$(quote_for_remote_sh "$SWITCHBOARD_BEARER_TOKEN")"
+    adb -s "$SERIAL" shell \
+      "am broadcast -a ${PACKAGE}.ADB_CONFIGURE -n ${receiver} --es bearer_token ${quoted_token}"
   fi
 fi
 

@@ -128,7 +128,7 @@ class McpToolSafetyGate internal constructor(
             McpToolSafetyGate(enabled = true) { toolName, request ->
                 gate.evaluate(
                     title = toolName,
-                    summary = "MCP tool $toolName",
+                    summary = approvalSummary(toolName, request.arguments),
                     source = SOURCE_PC_MCP,
                     risk = riskOf(toolName),
                     timeoutMs = timeoutMs,
@@ -136,6 +136,33 @@ class McpToolSafetyGate internal constructor(
                 )
             }
     }
+}
+
+private const val SUMMARY_ARG_CHARS: Int = 80
+
+/**
+ * Non-secret context for an approval card: target package, host, file path, and a short shell command.
+ * Secrets, file contents, and environment values are left out.
+ */
+internal fun approvalSummary(
+    toolName: String,
+    arguments: JsonObject?,
+): String {
+    if (arguments == null) return toolName
+    val parts = mutableListOf<String>()
+    targetPackageOf(toolName, arguments)?.let { parts += "package=$it" }
+    jsonString(arguments, "command")?.let { parts += "command=${it.take(SUMMARY_ARG_CHARS)}" }
+    jsonString(arguments, "path")?.let { parts += "path=${it.take(SUMMARY_ARG_CHARS)}" }
+    jsonString(arguments, "workdir")?.let { parts += "workdir=${it.take(SUMMARY_ARG_CHARS)}" }
+    hostOf(jsonString(arguments, "url") ?: jsonString(arguments, "uri"))?.let { parts += "host=$it" }
+    if (parts.isEmpty()) return toolName
+    return "$toolName ${parts.joinToString(" ")}"
+}
+
+private fun hostOf(raw: String?): String? {
+    if (raw.isNullOrBlank()) return null
+    val host = runCatching { java.net.URI(raw.trim()).host }.getOrNull()
+    return host?.takeIf { it.isNotBlank() }
 }
 
 private fun jsonString(

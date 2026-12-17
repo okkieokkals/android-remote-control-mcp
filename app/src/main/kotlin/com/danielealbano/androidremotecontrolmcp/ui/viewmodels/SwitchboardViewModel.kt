@@ -7,6 +7,9 @@ import com.danielealbano.androidremotecontrolmcp.core.assistant.ActivityLogLine
 import com.danielealbano.androidremotecontrolmcp.core.assistant.AssistantReply
 import com.danielealbano.androidremotecontrolmcp.core.assistant.AssistantSession
 import com.danielealbano.androidremotecontrolmcp.core.assistant.SwitchboardAssistant
+import com.danielealbano.androidremotecontrolmcp.core.routing.DispatchResult
+import com.danielealbano.androidremotecontrolmcp.core.routing.DualLaneDispatcher
+import com.danielealbano.androidremotecontrolmcp.core.routing.pcHealthUrl
 import com.danielealbano.androidremotecontrolmcp.core.safety.ApprovalChoice
 import com.danielealbano.androidremotecontrolmcp.core.safety.PendingApproval
 import com.danielealbano.androidremotecontrolmcp.core.safety.SafetyGateManager
@@ -57,6 +60,7 @@ class SwitchboardViewModel
         private val settingsRepository: SwitchboardSettingsRepository,
         private val gate: SafetyGateManager,
         private val actions: ActionDispatcher,
+        private val dispatcher: DualLaneDispatcher,
         private val assistant: SwitchboardAssistant,
         private val session: AssistantSession,
         private val effects: TriggerEffects,
@@ -83,6 +87,9 @@ class SwitchboardViewModel
         private val _chat = MutableStateFlow<List<AssistantChatLine>>(emptyList())
         val chat: StateFlow<List<AssistantChatLine>> = _chat.asStateFlow()
 
+        private val _lanePing = MutableStateFlow("")
+        val lanePing: StateFlow<String> = _lanePing.asStateFlow()
+
         init {
             viewModelScope.launch {
                 McpServerService.serverStatus.collect { _serverStatus.value = it }
@@ -107,6 +114,45 @@ class SwitchboardViewModel
 
         fun dismissAssistant() {
             _assistantOpen.value = false
+        }
+
+        fun clearChat() {
+            _chat.value = emptyList()
+        }
+
+        fun pingPc() {
+            val snapshot = settings.value
+            pingLane(pc = true, url = snapshot.pcEndpointUrl, token = snapshot.pcBearerToken)
+        }
+
+        fun pingCloud() {
+            val snapshot = settings.value
+            pingLane(pc = false, url = snapshot.cloudApiUrl, token = snapshot.cloudApiKey)
+        }
+
+        private fun pingLane(
+            pc: Boolean,
+            url: String,
+            token: String,
+        ) {
+            val label = if (pc) "PC" else "Cloud"
+            if (url.isBlank()) {
+                _lanePing.value = "$label URL is blank."
+                return
+            }
+            val target =
+                if (pc) {
+                    runCatching { pcHealthUrl(url) }.getOrElse {
+                        _lanePing.value = "PC URL is not a valid http(s) URL."
+                        return
+                    }
+                } else {
+                    url.trim()
+                }
+            viewModelScope.launch {
+                _lanePing.value = "Pinging $label…"
+                _lanePing.value = pingMessage(label, dispatcher.pingHttp(target, token))
+            }
         }
 
         fun runAction(actionId: String) {
@@ -209,6 +255,16 @@ class SwitchboardViewModel
                 assistantBusyState.value = false
             }
         }
+    }
+
+private fun pingMessage(
+    label: String,
+    result: DispatchResult,
+): String =
+    when (result) {
+        is DispatchResult.DeliveredToPc -> "$label reachable (HTTP ${result.httpStatus})."
+        is DispatchResult.CloudResponse -> "$label reachable (HTTP ${result.httpStatus})."
+        is DispatchResult.Error -> "$label: ${result.message}"
     }
 
 /** Package names only. Blank and whitespace are rejected. */

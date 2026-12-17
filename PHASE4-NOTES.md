@@ -26,3 +26,26 @@ fossDebug: `testFossDebugUnitTest` 3494 tests, 0 failures, 0 skipped (14 new: 12
 - `ignore_when_locked` is not an assistant `set_app_setting` key. The UI and DataStore are. ShellTools stays parked. No Tailscale change.
 - UI and the hardware key were not exercised on a device (no adb, no emulator). Verification is unit tests plus `assembleFossDebug`.
 - Phase 2 risks are unchanged, including the health URL with no path (`http://host:8787` becomes `http:/health`).
+
+## Final review
+
+Fixed (agy must-fix A1–A6, should-fix B1, B2, B3, B4, B6, UX, plus the later OAuth default):
+
+- A1: manifest declares `WRITE_SECURE_SETTINGS` and `WRITE_SETTINGS`. `scripts/adb-setup.sh` runs `appops set <pkg> WRITE_SETTINGS allow`. System writes check `Settings.System.canWrite`. `low_power` and `animator_duration_scale` go through `Settings.Global`. Errors name the missing grant.
+- A2: the bearer token is single-quote escaped for the device shell and is not echoed.
+- A3: PC `/health` is built with `URLBuilder`, so a pathless URL stays on that host. `forceLane=pc` with a blank PC URL returns an error and does not call the cloud.
+- A4: shortcuts, the Quick Settings tile, the Essential Key, and exported `RUN_ACTION` cycle only Read-Only and Ask First (`nextRestricted`). Full Auto stays on the in-app three-way toggle. External pushes are limited to one per 2 seconds. The log line stays `cycle_safety_mode OLD -> NEW`.
+- A5: Ask First enqueues an in-app approval when notifications are off and the UI is in front, and still denies on timeout. The assistant sheet shows those cards. Escalating `safety_mode` away from Read-Only, and writes of `pc_endpoint_url`, `cloud_api_url`, and the tokens, use `WRITE_DEVICE_OR_UI` (Read-Only denies them).
+- A6: `shell_exec`, `shell_start`, `shell_output`, `shell_kill`, and `shell_list` start in `OFF_BY_DEFAULT_TOOLS`. Approval summaries include a package, host, path, or truncated command, and leave secrets out.
+- B1: the Essential Key detector ignores repeats, `FLAG_CANCELED`, and an up that had no down.
+- B2: shortcuts pass `EXTRA_SLOT`. The tile runs the `qs_tile` mapping.
+- B3: share intake catches `SecurityException` and skips the inbox when the foreground app is blocked.
+- B4: the accessibility root node used for the foreground package is recycled in `finally`.
+- B6: app-setting keys, values, and http(s) URLs are checked before the gate. A `safety_mode` write refreshes the tile.
+- Unused `LOCAL_ASSISTANT` is removed. The assistant source label is `ASSISTANT`.
+- UX: pending-approval count on the Switchboard nav item and the Approvals tab; Test PC and Test Cloud; a copyable adb grant snippet and a `WRITE_SETTINGS` row; Clear on the assistant chat.
+- OAuth default is off (`ServerConfig.oauthEnabled` and the DataStore fallback). `mcp/oauth/` stays. `assets/geo/location-db.bin` stays.
+
+Skipped (owner decisions): deleting the geo database, osmdroid, or OAuth code; release signing; pre-existing full-repo ktlint failures; Keystore encryption of tokens.
+
+fossDebug: `testFossDebugUnitTest` 3499 tests, 0 failures, 0 skipped. Foss ktlint (`ktlintFoss*`, `ktlintTestFoss*`) passes. No device install. No push. APK size and `versionName` are from the assemble that follows this commit.

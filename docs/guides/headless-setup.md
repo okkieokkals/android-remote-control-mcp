@@ -152,7 +152,7 @@ Authentication is controlled by `--ez bearer_token_enabled <bool>` and `--ez oau
 |---|---|---|
 | `bearer_token` | string | The value of the static token |
 | `bearer_token_enabled` | boolean | Accepts the static token, independently of its value, while the OAuth tokens are accepted as long as `oauth_enabled` is true |
-| `oauth_enabled` | boolean | Turns the OAuth 2.1 server on or off |
+| `oauth_enabled` | boolean | Turns the OAuth 2.1 server on or off. Off unless this extra or the in-app switch sets it |
 | `public_url_override` | string | A fixed public host for the OAuth metadata and the links, where empty means detected from each request |
 | `binding_address` | string | `127.0.0.1`, `0.0.0.0` or an IP address of the phone |
 | `port` | int | The server port, from 1 to 65535 |

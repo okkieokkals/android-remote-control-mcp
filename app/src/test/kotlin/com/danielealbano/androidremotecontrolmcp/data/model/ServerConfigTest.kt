@@ -68,6 +68,13 @@ class ServerConfigTest {
         }
 
         @Test
+        fun `oauth is off by default and bearer auth stays on`() {
+            val config = ServerConfig()
+            assertFalse(config.oauthEnabled)
+            assertTrue(config.bearerTokenEnabled)
+        }
+
+        @Test
         fun `default deviceSlug is empty`() {
             val config = ServerConfig()
             assertEquals("", config.deviceSlug)

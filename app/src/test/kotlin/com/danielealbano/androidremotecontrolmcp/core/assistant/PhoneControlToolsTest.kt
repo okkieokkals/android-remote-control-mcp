@@ -5,6 +5,7 @@ import com.danielealbano.androidremotecontrolmcp.core.safety.InMemorySafetySetti
 import com.danielealbano.androidremotecontrolmcp.core.safety.SOURCE_ASSISTANT
 import com.danielealbano.androidremotecontrolmcp.core.safety.SafetyGateManager
 import com.danielealbano.androidremotecontrolmcp.core.safety.SafetyMode
+import com.danielealbano.androidremotecontrolmcp.core.triggers.TriggerEffects
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -20,13 +21,14 @@ import org.junit.jupiter.api.Test
 @DisplayName("PhoneControlTools")
 class PhoneControlToolsTest {
     @Test
-    fun `level 1 writes app settings without asking in read only`() =
+    fun `read only allows ordinary app settings and denies endpoint and mode escalation`() =
         runTest {
             val store = MemoryAppSettings()
             val log = ActivityLog()
-            val tools = tools(SafetyMode.READ_ONLY, store, log = log)
+            val tiles = CountingTiles()
+            val tools = tools(SafetyMode.READ_ONLY, store, log = log, tiles = tiles)
             val secret = "https://pc.example/ingest?token=sk-supersecret"
-            val result =
+            val blocked =
                 tools.executeTool(
                     "set_app_setting",
                     buildJsonObject {
@@ -34,8 +36,17 @@ class PhoneControlToolsTest {
                         put("value", secret)
                     },
                 )
-            assertTrue(result.contains("\"ok\":true"))
-            assertEquals(secret, store.endpoint)
+            assertTrue(blocked.contains("READ_ONLY"))
+            assertEquals(null, store.endpoint)
+            val badUrl =
+                tools.executeTool(
+                    "set_app_setting",
+                    buildJsonObject {
+                        put("key", "cloud_api_url")
+                        put("value", "ftp://files.example")
+                    },
+                )
+            assertTrue(badUrl.contains("http"))
             val mode =
                 tools.executeTool(
                     "set_app_setting",
@@ -44,8 +55,18 @@ class PhoneControlToolsTest {
                         put("value", "full_auto")
                     },
                 )
-            assertTrue(mode.contains("\"ok\":true"))
-            assertEquals(SafetyMode.FULL_AUTO, store.mode)
+            assertTrue(mode.contains("READ_ONLY"))
+            assertEquals(null, store.mode)
+            val same =
+                tools.executeTool(
+                    "set_app_setting",
+                    buildJsonObject {
+                        put("key", "safety_mode")
+                        put("value", "READ_ONLY")
+                    },
+                )
+            assertTrue(same.contains("\"ok\":true"))
+            assertEquals(1, tiles.refreshes)
             tools.executeTool(
                 "set_app_setting",
                 buildJsonObject {
@@ -122,12 +143,22 @@ class PhoneControlToolsTest {
         runTest {
             val thrown = RecordingWriter(failure = SecurityException("Permission denied"))
             val denied = tools(SafetyMode.FULL_AUTO, writer = thrown).executeTool("set_android_setting", brightness("1"))
-            assertTrue(denied.contains("WRITE_SECURE_SETTINGS"))
+            assertTrue(denied.contains("WRITE_SETTINGS"))
             assertTrue(denied.contains("Permission denied"))
             val refused = RecordingWriter(result = false)
             val failed = tools(SafetyMode.FULL_AUTO, writer = refused).executeTool("set_android_setting", brightness("1"))
-            assertTrue(failed.contains("WRITE_SECURE_SETTINGS"))
+            assertTrue(failed.contains("WRITE_SETTINGS"))
             assertFalse(failed.contains("\"ok\":true"))
+            val secure =
+                tools(SafetyMode.FULL_AUTO, writer = refused).executeTool(
+                    "set_android_setting",
+                    buildJsonObject {
+                        put("table", "secure")
+                        put("key", "ui_night_mode")
+                        put("value", "2")
+                    },
+                )
+            assertTrue(secure.contains("WRITE_SECURE_SETTINGS"))
         }
 
     @Test
@@ -150,19 +181,44 @@ class PhoneControlToolsTest {
             assertTrue(writer.calls.isEmpty())
         }
 
+    @Test
+    fun `global keys are written through the global table after approval`() =
+        runTest {
+            val writer = RecordingWriter()
+            val gate = gate(SafetyMode.ASK_FIRST)
+            val tools = tools(gate, MemoryAppSettings(), writer, ActivityLog())
+            val waiting =
+                async {
+                    tools.executeTool(
+                        "set_android_setting",
+                        buildJsonObject {
+                            put("table", "secure")
+                            put("key", "low_power")
+                            put("value", "1")
+                        },
+                    )
+                }
+            runCurrent()
+            gate.resolve(gate.pendingQueue.value.single().id, allow = true)
+            assertTrue(waiting.await().contains("\"table\":\"global\""))
+            assertEquals(listOf(Triple("global", "low_power", "1")), writer.calls)
+        }
+
     private fun tools(
         mode: SafetyMode,
         store: MemoryAppSettings = MemoryAppSettings(),
         writer: RecordingWriter = RecordingWriter(),
         log: ActivityLog = ActivityLog(),
-    ): PhoneControlTools = tools(gate(mode), store, writer, log)
+        tiles: TriggerEffects = CountingTiles(),
+    ): PhoneControlTools = tools(gate(mode), store, writer, log, tiles)
 
     private fun tools(
         gate: SafetyGateManager,
         store: MemoryAppSettings,
         writer: RecordingWriter,
         log: ActivityLog,
-    ): PhoneControlTools = PhoneControlTools(store, gate, writer, log)
+        tiles: TriggerEffects = CountingTiles(),
+    ): PhoneControlTools = PhoneControlTools(store, gate, writer, log, tiles)
 
     private fun gate(mode: SafetyMode): SafetyGateManager = SafetyGateManager(InMemorySafetySettings(mode))
 
@@ -174,19 +230,43 @@ class PhoneControlToolsTest {
         }
 }
 
+private class CountingTiles : TriggerEffects {
+    var refreshes: Int = 0
+
+    override fun report(
+        message: String,
+        warn: Boolean,
+        toastMessage: String?,
+    ) = Unit
+
+    override fun refreshSafetyTile() {
+        refreshes += 1
+    }
+}
+
 private class MemoryAppSettings : AppSettingsStore {
     var mode: SafetyMode? = null
+    var current: SafetyMode = SafetyMode.READ_ONLY
     var endpoint: String? = null
     var essential: Boolean? = null
     val triggers = mutableMapOf<String, String>()
 
+    override suspend fun currentSafetyMode(): SafetyMode = current
+
     override suspend fun setSafetyMode(mode: SafetyMode) {
         this.mode = mode
+        current = mode
     }
 
     override suspend fun setPcEndpoint(url: String) {
         endpoint = url
     }
+
+    override suspend fun setCloudApiUrl(url: String) = Unit
+
+    override suspend fun setCloudApiKey(key: String) = Unit
+
+    override suspend fun setPcBearerToken(token: String) = Unit
 
     override suspend fun setEssentialKeyEnabled(enabled: Boolean) {
         essential = enabled

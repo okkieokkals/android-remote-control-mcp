@@ -128,9 +128,9 @@ class TriggerSystemTest {
             val (store, settings, registry) = storedRegistry("cycle", effects)
             val expected =
                 listOf(
-                    SafetyMode.FULL_AUTO,
                     SafetyMode.READ_ONLY,
                     SafetyMode.ASK_FIRST,
+                    SafetyMode.READ_ONLY,
                 )
             expected.forEach { next ->
                 registry.perform(BuiltInAction.CYCLE_SAFETY_MODE.id, null, null)
@@ -138,28 +138,31 @@ class TriggerSystemTest {
             }
             assertEquals(
                 listOf(
-                    "cycle_safety_mode ASK_FIRST -> FULL_AUTO",
-                    "cycle_safety_mode FULL_AUTO -> READ_ONLY",
+                    "cycle_safety_mode ASK_FIRST -> READ_ONLY",
                     "cycle_safety_mode READ_ONLY -> ASK_FIRST",
+                    "cycle_safety_mode ASK_FIRST -> READ_ONLY",
                 ),
                 effects.infos,
             )
             assertEquals(
                 listOf(
-                    "Safety mode: Full Auto",
                     "Safety mode: Read-Only",
                     "Safety mode: Ask First",
+                    "Safety mode: Read-Only",
                 ),
                 effects.toasts,
             )
             assertEquals(3, effects.refreshes)
 
+            settings.setSafetyMode(SafetyMode.FULL_AUTO)
+            settings.settings.first { it.safetyMode == SafetyMode.FULL_AUTO }
             registry.perform(BuiltInAction.CYCLE_SAFETY_MODE.id, null, null)
-            assertEquals(SafetyMode.FULL_AUTO, settings.safetyMode.value)
+            assertEquals(SafetyMode.READ_ONLY, settings.safetyMode.value)
+            assertEquals("cycle_safety_mode FULL_AUTO -> READ_ONLY", effects.infos.last())
             val reopened = SwitchboardSettingsRepository(store, backgroundScope)
             assertEquals(
-                SafetyMode.FULL_AUTO,
-                reopened.settings.first { it.safetyMode == SafetyMode.FULL_AUTO }.safetyMode,
+                SafetyMode.READ_ONLY,
+                reopened.settings.first { it.safetyMode == SafetyMode.READ_ONLY }.safetyMode,
             )
         }
 
@@ -192,13 +195,21 @@ class TriggerSystemTest {
             registry.perform("not_an_action", null, null)
             registry.perform("", null, null)
             registry.dispatch("also_unknown")
+            registry.dispatch(BuiltInAction.PUSH_SCREEN_TO_PC.id)
+            registry.dispatch(BuiltInAction.PUSH_SCREEN_TO_PC.id)
             assertEquals(
                 listOf(
                     "unknown action: not_an_action",
                     "unknown action: ",
                     "unknown action: also_unknown",
+                    "push rate limited",
                 ),
                 effects.warnings,
+            )
+            assertEquals(
+                pushes.map { Triple(it, "summarize", "cloud") } +
+                    Triple(BuiltInAction.PUSH_SCREEN_TO_PC.id, null, null),
+                push.calls,
             )
         }
 

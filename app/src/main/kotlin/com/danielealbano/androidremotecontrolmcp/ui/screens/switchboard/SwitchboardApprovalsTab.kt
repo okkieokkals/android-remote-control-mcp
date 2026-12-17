@@ -89,7 +89,7 @@ fun ApprovalsPane(
 }
 
 @Composable
-private fun ApprovalCard(
+internal fun ApprovalCard(
     approval: PendingApproval,
     nowMs: Long,
     onChoice: (ApprovalChoice) -> Unit,

@@ -53,7 +53,13 @@ fun phoneControlToolSchemas(): JsonArray =
                 description = "Change a Switchboard app setting.",
                 properties =
                     buildJsonObject {
-                        put("key", stringProperty("safety_mode, pc_endpoint, essential_key_enabled, or trigger_map:<slot>."))
+                        put(
+                            "key",
+                            stringProperty(
+                                "safety_mode, pc_endpoint, pc_endpoint_url, cloud_api_url, " +
+                                    "pc_bearer_token, cloud_api_key, essential_key_enabled, or trigger_map:<slot>.",
+                            ),
+                        )
                         put("value", stringProperty("New value."))
                     },
                 required = listOf("key", "value"),

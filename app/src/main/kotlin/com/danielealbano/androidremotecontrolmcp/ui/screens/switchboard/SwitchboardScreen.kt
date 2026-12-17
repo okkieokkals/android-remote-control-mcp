@@ -48,10 +48,17 @@ fun SwitchboardScreen(
 ) {
     var paneIndex by rememberSaveable { mutableIntStateOf(SwitchboardPane.Control.ordinal) }
     val pane = SwitchboardPane.entries[paneIndex]
+    val pending by viewModel.pending.collectAsStateWithLifecycle()
+    val approvals =
+        if (pending.isEmpty()) {
+            stringResource(R.string.switchboard_tab_approvals)
+        } else {
+            stringResource(R.string.switchboard_tab_approvals) + " (${pending.size})"
+        }
     val labels =
         listOf(
             stringResource(R.string.switchboard_tab_control),
-            stringResource(R.string.switchboard_tab_approvals),
+            approvals,
             stringResource(R.string.switchboard_tab_mappings),
         )
     Scaffold(
