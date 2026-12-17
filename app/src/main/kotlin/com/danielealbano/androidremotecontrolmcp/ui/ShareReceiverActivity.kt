@@ -8,6 +8,8 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.lifecycleScope
+import com.danielealbano.androidremotecontrolmcp.core.routing.ShareImageEncoder
+import com.danielealbano.androidremotecontrolmcp.core.routing.SwitchboardPush
 import com.danielealbano.androidremotecontrolmcp.services.sharing.SharedContentClassifier
 import com.danielealbano.androidremotecontrolmcp.services.sharing.SharedContentInbox
 import com.danielealbano.androidremotecontrolmcp.services.sharing.SharedItem
@@ -30,11 +32,20 @@ import javax.inject.Inject
  * provider-reported size ([OpenableColumns.SIZE]) is NOT trusted (it may be -1/null). Nothing is written
  * to disk. All reading happens before [finish] because the URI read grants are tied to this activity's
  * lifetime.
+ *
+ * Text and images are also handed to [SwitchboardPush] after they are in memory.
+ * JPEG encoding finishes before [finish]; the HTTP push runs on the app scope so this activity can close.
  */
 @AndroidEntryPoint
 class ShareReceiverActivity : ComponentActivity() {
     @Inject
     lateinit var inbox: SharedContentInbox
+
+    @Inject
+    lateinit var screenPush: SwitchboardPush
+
+    @Inject
+    lateinit var shareImageEncoder: ShareImageEncoder
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -81,16 +92,57 @@ class ShareReceiverActivity : ComponentActivity() {
                     expiresAtMs = now + SharedContentInbox.TTL_MS,
                 ),
             )
+            if (isPushableText(type)) {
+                screenPush.enqueueShare(text, emptyList())
+            }
             return
         }
-        val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) ?: return
-        readToInbox(uri)?.let { inbox.add(it) }
+        val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+        if (uri == null) {
+            if (!text.isNullOrBlank() && (type == null || isPushableText(type))) {
+                screenPush.enqueueShare(text, emptyList())
+            }
+            return
+        }
+        val item = readToInbox(uri) ?: return
+        inbox.add(item)
+        pushItem(text, listOf(item))
     }
 
     private suspend fun handleSendMultiple(intent: Intent) {
+        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
         val uris =
             IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) ?: return
-        uris.forEach { uri -> readToInbox(uri)?.let { inbox.add(it) } }
+        val items = mutableListOf<SharedItem>()
+        uris.forEach { uri ->
+            readToInbox(uri)?.let {
+                inbox.add(it)
+                items += it
+            }
+        }
+        pushItem(text, items)
+    }
+
+    /** Pushes text and JPEG images. Other shared types stay in the inbox for the MCP share tool. */
+    private fun pushItem(
+        text: String?,
+        items: List<SharedItem>,
+    ) {
+        val images = items.mapNotNull { jpegOf(it) }
+        val pushText = text?.takeIf { it.isNotBlank() }
+        if (pushText == null && images.isEmpty()) return
+        screenPush.enqueueShare(pushText, images)
+    }
+
+    private fun jpegOf(item: SharedItem): String? {
+        val bytes = item.bytes ?: return null
+        val mime =
+            item.mimeType
+                .substringBefore(';')
+                .trim()
+                .lowercase()
+        if (!mime.startsWith("image/")) return null
+        return shareImageEncoder.toJpegBase64(bytes)
     }
 
     /**
@@ -140,5 +192,10 @@ class ShareReceiverActivity : ComponentActivity() {
 
     companion object {
         private const val TAG = "MCP:ShareReceiver"
+
+        private fun isPushableText(mimeType: String): Boolean {
+            val mime = mimeType.substringBefore(';').trim().lowercase()
+            return mime == "text/plain" || mime.startsWith("text/")
+        }
     }
 }

@@ -7,6 +7,7 @@ import android.os.Looper
 import android.service.quicksettings.TileService
 import android.util.Log
 import android.widget.Toast
+import com.danielealbano.androidremotecontrolmcp.core.routing.ScreenPush
 import com.danielealbano.androidremotecontrolmcp.core.safety.SafetyMode
 import com.danielealbano.androidremotecontrolmcp.core.settings.SwitchboardSettingsRepository
 import com.danielealbano.androidremotecontrolmcp.di.SwitchboardScope
@@ -47,12 +48,11 @@ val DEFAULT_TRIGGER_SLOTS: Map<String, String> =
         TriggerSlot.ESSENTIAL_LONG to BuiltInAction.CUSTOM_PROMPT_PUSH.id,
     )
 
-/** Phase 2/3 actions that log and toast until the push router and assistant exist. */
-private val PHASE_2_ACTION_IDS: Set<String> =
+/** Push actions routed through [ScreenPush]. The assistant stays a Phase 3 stub. */
+private val PUSH_ACTION_IDS: Set<String> =
     setOf(
         BuiltInAction.PUSH_SCREEN_TO_PC.id,
         BuiltInAction.PUSH_CLIPBOARD_TO_PC.id,
-        BuiltInAction.OPEN_CONTROL_ASSISTANT.id,
         BuiltInAction.CUSTOM_PROMPT_PUSH.id,
     )
 
@@ -98,7 +98,8 @@ class AndroidTriggerEffects(
  * Unknown ids and unknown slots log a warning and toast. They do not throw.
  * [BuiltInAction.CYCLE_SAFETY_MODE] persists [SafetyMode.next] inside one DataStore edit.
  * The log line stays `cycle_safety_mode OLD -> NEW`; the toast uses the friendly mode name.
- * The other built-ins toast `"<action_id>: coming in Phase 2"`.
+ * Push actions hand off to [ScreenPush]. [BuiltInAction.OPEN_CONTROL_ASSISTANT] toasts
+ * `"open_control_assistant: coming in Phase 3"`.
  */
 @Singleton
 class ActionRegistry
@@ -106,6 +107,7 @@ class ActionRegistry
     constructor(
         private val settings: SwitchboardSettingsRepository,
         private val effects: TriggerEffects,
+        private val pushes: ScreenPush,
         @SwitchboardScope private val scope: CoroutineScope,
     ) : ActionDispatcher {
         /** Snapshot of the slot map. Mutating the returned map does not change the registry. */
@@ -145,7 +147,6 @@ class ActionRegistry
             perform(actionId, extraPrompt, targetOverride)
         }
 
-        @Suppress("UnusedParameter")
         internal suspend fun perform(
             actionId: String,
             extraPrompt: String?,
@@ -153,12 +154,21 @@ class ActionRegistry
         ) {
             val safeActionId = sanitizeActionId(actionId)
             when {
-                safeActionId == BuiltInAction.CYCLE_SAFETY_MODE.id -> cycleSafetyMode()
-                safeActionId in PHASE_2_ACTION_IDS -> {
-                    // extraPrompt and targetOverride are accepted for Phase 2 routing and ignored here
-                    effects.report("$safeActionId: coming in Phase 2")
+                safeActionId == BuiltInAction.CYCLE_SAFETY_MODE.id -> {
+                    cycleSafetyMode()
                 }
-                else -> effects.report("unknown action: $safeActionId", warn = true)
+
+                safeActionId == BuiltInAction.OPEN_CONTROL_ASSISTANT.id -> {
+                    effects.report("$safeActionId: coming in Phase 3")
+                }
+
+                safeActionId in PUSH_ACTION_IDS -> {
+                    pushes.pushBuiltIn(safeActionId, extraPrompt, targetOverride)
+                }
+
+                else -> {
+                    effects.report("unknown action: $safeActionId", warn = true)
+                }
             }
         }
 

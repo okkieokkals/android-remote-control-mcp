@@ -3,6 +3,7 @@ package com.danielealbano.androidremotecontrolmcp.core.triggers
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import com.danielealbano.androidremotecontrolmcp.core.routing.ScreenPush
 import com.danielealbano.androidremotecontrolmcp.core.safety.SafetyMode
 import com.danielealbano.androidremotecontrolmcp.core.settings.SwitchboardSettingsRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -65,15 +66,17 @@ class TriggerSystemTest {
     fun `setSlot remaps a slot and an unknown slot does not throw`() =
         runTest(UnconfinedTestDispatcher()) {
             val effects = RecordingEffects()
-            val registry = registry("remap", effects)
+            val push = RecordingPush()
+            val registry = registry("remap", effects, push)
             registry.setSlot(TriggerSlot.SHORTCUT_1, BuiltInAction.PUSH_CLIPBOARD_TO_PC.id)
             assertEquals(BuiltInAction.PUSH_CLIPBOARD_TO_PC.id, registry.slots()[TriggerSlot.SHORTCUT_1])
 
             registry.dispatchSlot(TriggerSlot.SHORTCUT_1, extraPrompt = "look", targetOverride = "pc")
             assertEquals(
-                listOf("${BuiltInAction.PUSH_CLIPBOARD_TO_PC.id}: coming in Phase 2"),
-                effects.infos,
+                listOf(Triple(BuiltInAction.PUSH_CLIPBOARD_TO_PC.id, "look", "pc")),
+                push.calls,
             )
+            assertEquals(emptyList<String>(), effects.infos)
 
             registry.dispatchSlot("shortcut_9")
             assertEquals(listOf("unknown slot: shortcut_9"), effects.warnings)
@@ -122,21 +125,29 @@ class TriggerSystemTest {
         }
 
     @Test
-    fun `phase 2 actions toast the stub and unknown ids do not throw`() =
+    fun `push actions delegate and the assistant stays a phase 3 stub`() =
         runTest(UnconfinedTestDispatcher()) {
             val effects = RecordingEffects()
-            val registry = registry("phase2", effects)
-            val phase2 =
+            val push = RecordingPush()
+            val registry = registry("phase2", effects, push)
+            val pushes =
                 listOf(
                     BuiltInAction.PUSH_SCREEN_TO_PC.id,
                     BuiltInAction.PUSH_CLIPBOARD_TO_PC.id,
-                    BuiltInAction.OPEN_CONTROL_ASSISTANT.id,
                     BuiltInAction.CUSTOM_PROMPT_PUSH.id,
                 )
-            phase2.forEach { id ->
+            pushes.forEach { id ->
                 registry.perform(id, extraPrompt = "summarize", targetOverride = "cloud")
             }
-            assertEquals(phase2.map { "$it: coming in Phase 2" }, effects.infos)
+            registry.perform(BuiltInAction.OPEN_CONTROL_ASSISTANT.id, "summarize", "cloud")
+            assertEquals(
+                pushes.map { Triple(it, "summarize", "cloud") },
+                push.calls,
+            )
+            assertEquals(
+                listOf("${BuiltInAction.OPEN_CONTROL_ASSISTANT.id}: coming in Phase 3"),
+                effects.infos,
+            )
             assertEquals(emptyList<String>(), effects.warnings)
 
             registry.perform("not_an_action", null, null)
@@ -182,6 +193,7 @@ class TriggerSystemTest {
     private fun TestScope.registry(
         name: String,
         effects: RecordingEffects = RecordingEffects(),
+        push: ScreenPush = RecordingPush(),
     ): ActionRegistry {
         val store =
             PreferenceDataStoreFactory.create(
@@ -189,7 +201,7 @@ class TriggerSystemTest {
                 produceFile = { File(tempDir, "$name.preferences_pb") },
             )
         val settings = SwitchboardSettingsRepository(store, backgroundScope)
-        return ActionRegistry(settings, effects, backgroundScope)
+        return ActionRegistry(settings, effects, push, backgroundScope)
     }
 
     private fun TestScope.storedRegistry(
@@ -202,7 +214,19 @@ class TriggerSystemTest {
                 produceFile = { File(tempDir, "$name.preferences_pb") },
             )
         val settings = SwitchboardSettingsRepository(store, backgroundScope)
-        return Triple(store, settings, ActionRegistry(settings, effects, backgroundScope))
+        return Triple(store, settings, ActionRegistry(settings, effects, RecordingPush(), backgroundScope))
+    }
+}
+
+private class RecordingPush : ScreenPush {
+    val calls = mutableListOf<Triple<String, String?, String?>>()
+
+    override suspend fun pushBuiltIn(
+        actionId: String,
+        prompt: String?,
+        target: String?,
+    ) {
+        calls += Triple(actionId, prompt, target)
     }
 }
 

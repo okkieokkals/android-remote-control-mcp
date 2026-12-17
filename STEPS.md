@@ -5,3 +5,14 @@
 - [x] 0b Phase 0: tunnels and privacy model removed; fossDebug assemble and unit tests pass (no adb install)
 - [ ] BLOCKED: full spec text (4 Kotlin files) needed for Phase 1
 
+- [x] 0a rebrand 99929797
+- [x] 0b Phase 0 strip 261c264e (build+tests pass)
+- [x] agy Phase 0 review; 0c review fixes 9452e332
+- [x] Phase 0 install on phone; /mcp: no auth 401, bearer 200
+- [ ] Phase 1 (unblocked: SPEC-FULL.md present). agy design done (agy-p1-design.log). Parallel Grok: p1a (gate) + p1b (triggers) in worktrees, then glue, agy review, device test.
+- [x] Phase 1 merged + glue 8236f5fa (compose-test-app, e2e-tests removed; mcp/oauth kept, ~3.9 MB classes)
+- [x] agy Phase 1 review; fixes 7eabb6fb (3449 tests, 0 failures)
+- [ ] Phase 1 phone install + cycle_safety_mode test: phone not on adb at 01:0x
+- [ ] Push to fork rejected: workflow scope missing (ci.yml changed in 8236f5fa)
+- [x] Pushed main to fork (7eabb6fb) at 01:32
+- [x] Phase 2: context bundler, dual-lane dispatcher, share sheet (3467 tests, 0 failures; fossDebug APK 144921838 bytes)

@@ -71,9 +71,12 @@ class SwitchboardSettingsRepository
         }
 
         override suspend fun readSafetyState(): Pair<SafetyMode, Set<String>> {
-            val snapshot = decode(dataStore.data.first())
+            val snapshot = readSnapshot()
             return snapshot.safetyMode to snapshot.blockedPackages
         }
+
+        /** Hydrated settings, including endpoint URLs. Does not log secrets. */
+        suspend fun readSnapshot(): SwitchboardSettings = decode(dataStore.data.first())
 
         suspend fun setBlockedPackages(packages: Set<String>) = editSettings { it.copy(blockedPackages = packages) }
 
@@ -87,11 +90,9 @@ class SwitchboardSettingsRepository
 
         suspend fun setCloudModel(model: String) = editSettings { it.copy(cloudModel = model) }
 
-        suspend fun setEssentialKeyEnabled(enabled: Boolean) =
-            editSettings { it.copy(essentialKeyEnabled = enabled) }
+        suspend fun setEssentialKeyEnabled(enabled: Boolean) = editSettings { it.copy(essentialKeyEnabled = enabled) }
 
-        suspend fun setTriggerSlots(slots: Map<String, String>) =
-            editSettings { it.copy(triggerSlots = LinkedHashMap(slots)) }
+        suspend fun setTriggerSlots(slots: Map<String, String>) = editSettings { it.copy(triggerSlots = LinkedHashMap(slots)) }
 
         suspend fun mapTrigger(
             slot: String,
