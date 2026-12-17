@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import java.util.concurrent.atomic.AtomicReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -25,6 +24,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.util.concurrent.atomic.AtomicReference
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @DisplayName("SwitchboardSettingsRepository")
@@ -150,6 +150,55 @@ class SwitchboardSettingsRepositoryTest {
                 }
             assertEquals(SafetyMode.ASK_FIRST, stored.safetyMode)
             assertEquals(DEFAULT_TRIGGER_SLOTS, repo.triggerSlots.value)
+        }
+
+    @Test
+    fun `default target prompt templates and slot mappings round trip`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val store =
+                PreferenceDataStoreFactory.create(
+                    scope = backgroundScope,
+                    produceFile = { File(tempDir, "phase3.preferences_pb") },
+                )
+            val repo = SwitchboardSettingsRepository(store, backgroundScope)
+            assertEquals(DEFAULT_TARGET_AUTO, repo.defaultTarget.value)
+            assertEquals(emptyMap<String, String>(), repo.promptTemplates.value)
+
+            repo.setDefaultTarget(DEFAULT_TARGET_PC)
+            repo.mapTrigger(TriggerSlot.SHORTCUT_2, "custom_prompt_push")
+            repo.setPromptTemplate(TriggerSlot.SHORTCUT_2, "Summarize the screen")
+            repo.setPromptTemplate(TriggerSlot.ESSENTIAL_LONG, "Extract tasks")
+            val stored =
+                repo.settings.first {
+                    it.defaultTarget == DEFAULT_TARGET_PC &&
+                        it.promptTemplates[TriggerSlot.ESSENTIAL_LONG] == "Extract tasks"
+                }
+            assertEquals("custom_prompt_push", stored.triggerSlots[TriggerSlot.SHORTCUT_2])
+            assertEquals("Summarize the screen", stored.promptTemplates[TriggerSlot.SHORTCUT_2])
+            assertEquals(DEFAULT_TRIGGER_SLOTS[TriggerSlot.SHORTCUT_1], stored.triggerSlots[TriggerSlot.SHORTCUT_1])
+
+            val reopened = SwitchboardSettingsRepository(store, backgroundScope)
+            assertEquals(stored, reopened.settings.first { it.defaultTarget == DEFAULT_TARGET_PC })
+
+            repo.setDefaultTarget("sideways")
+            repo.setPromptTemplate(TriggerSlot.ESSENTIAL_LONG, " ")
+            val normalized =
+                repo.settings.first {
+                    it.defaultTarget == DEFAULT_TARGET_AUTO &&
+                        TriggerSlot.ESSENTIAL_LONG !in it.promptTemplates
+                }
+            assertEquals(DEFAULT_TARGET_AUTO, normalized.defaultTarget)
+            assertEquals("Summarize the screen", normalized.promptTemplates[TriggerSlot.SHORTCUT_2])
+
+            store.edit { prefs ->
+                prefs[SwitchboardPreferenceKeys.defaultTarget] = "nope"
+                prefs[SwitchboardPreferenceKeys.promptTemplates] = "not-json"
+            }
+            val fallback =
+                repo.settings.first {
+                    it.defaultTarget == DEFAULT_TARGET_AUTO && it.promptTemplates.isEmpty()
+                }
+            assertTrue(fallback.promptTemplates.isEmpty())
         }
 
     @Test

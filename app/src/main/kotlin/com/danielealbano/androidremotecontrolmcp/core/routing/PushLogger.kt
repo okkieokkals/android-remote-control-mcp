@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.core.routing
 
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.core.assistant.ActivityLog
 import javax.inject.Inject
 
 /** Log tag for outbound pushes. Lines must not contain tokens, keys, or captured content. */
@@ -17,13 +18,19 @@ interface PushLogger {
 
 class AndroidPushLogger
     @Inject
-    constructor() : PushLogger {
+    constructor(
+        private val activityLog: ActivityLog,
+    ) : PushLogger {
         override fun info(message: String) {
-            Log.i(SWITCHBOARD_PUSH_TAG, redactPushLog(message))
+            val line = redactPushLog(message)
+            Log.i(SWITCHBOARD_PUSH_TAG, line)
+            activityLog.append(ActivityLog.KIND_PUSH, line)
         }
 
         override fun warn(message: String) {
-            Log.w(SWITCHBOARD_PUSH_TAG, redactPushLog(message))
+            val line = redactPushLog(message)
+            Log.w(SWITCHBOARD_PUSH_TAG, line)
+            activityLog.append(ActivityLog.KIND_PUSH, line)
         }
     }
 

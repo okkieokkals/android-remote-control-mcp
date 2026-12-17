@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.ui
 
 import android.Manifest
+import android.content.Intent
 import android.net.ConnectivityManager
 import android.os.Bundle
 import android.os.Handler
@@ -14,6 +15,9 @@ import androidx.activity.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.danielealbano.androidremotecontrolmcp.core.assistant.AssistantSession
+import com.danielealbano.androidremotecontrolmcp.core.triggers.EXTRA_OPEN_ASSISTANT
+import com.danielealbano.androidremotecontrolmcp.core.triggers.EXTRA_PROMPT
 import com.danielealbano.androidremotecontrolmcp.services.update.UpdateCheckScheduler
 import com.danielealbano.androidremotecontrolmcp.ui.screens.MainScreen
 import com.danielealbano.androidremotecontrolmcp.ui.theme.AndroidRemoteControlMcpTheme
@@ -25,10 +29,14 @@ import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
 import com.danielealbano.androidremotecontrolmcp.utils.RecentsUtils
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
+
+    @Inject
+    lateinit var assistantSession: AssistantSession
     private lateinit var notificationPermissionLauncher: ActivityResultLauncher<String>
     private lateinit var cameraPermissionLauncher: ActivityResultLauncher<String>
     private lateinit var microphonePermissionLauncher: ActivityResultLauncher<String>
@@ -91,6 +99,7 @@ class MainActivity : ComponentActivity() {
                 viewModel.refreshPermissionStatus(this)
             }
 
+        consumeAssistantIntent(intent)
         setContent {
             AndroidRemoteControlMcpTheme {
                 MainScreen(
@@ -105,6 +114,12 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumeAssistantIntent(intent)
     }
 
     override fun onStart() {
@@ -164,6 +179,13 @@ class MainActivity : ComponentActivity() {
 
     private fun requestAppListPermission() {
         AppListPermissions.requiredPermission(this)?.let { requestPermissionGroup(listOf(it)) }
+    }
+
+    private fun consumeAssistantIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_OPEN_ASSISTANT, false) != true) return
+        val prompt = intent.getStringExtra(EXTRA_PROMPT)
+        intent.removeExtra(EXTRA_OPEN_ASSISTANT)
+        assistantSession.requestOpen(prompt)
     }
 
     private fun updateExcludeFromRecents(hide: Boolean) {

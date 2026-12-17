@@ -16,3 +16,5 @@
 - [ ] Push to fork rejected: workflow scope missing (ci.yml changed in 8236f5fa)
 - [x] Pushed main to fork (7eabb6fb) at 01:32
 - [x] Phase 2: context bundler, dual-lane dispatcher, share sheet (3467 tests, 0 failures; fossDebug APK 144921838 bytes)
+- [x] Phase 2 df54fbdd + notes c89002cd pushed; device smoke: actions run, no crash; delivery not tested (no PC URL/cloud key, accessibility off)
+- [x] Phase 3: Switchboard UI tabs, settings, approvals feed, control assistant (3480 tests, 0 failures; fossDebug APK 145326454 bytes). Full ktlintCheck fails on pre-existing files; foss source-set ktlint passes. No device install. No push.

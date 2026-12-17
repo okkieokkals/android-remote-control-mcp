@@ -7,6 +7,7 @@ import android.os.Looper
 import android.service.quicksettings.TileService
 import android.util.Log
 import android.widget.Toast
+import com.danielealbano.androidremotecontrolmcp.core.assistant.AssistantOpener
 import com.danielealbano.androidremotecontrolmcp.core.routing.ScreenPush
 import com.danielealbano.androidremotecontrolmcp.core.safety.SafetyMode
 import com.danielealbano.androidremotecontrolmcp.core.settings.SwitchboardSettingsRepository
@@ -48,7 +49,7 @@ val DEFAULT_TRIGGER_SLOTS: Map<String, String> =
         TriggerSlot.ESSENTIAL_LONG to BuiltInAction.CUSTOM_PROMPT_PUSH.id,
     )
 
-/** Push actions routed through [ScreenPush]. The assistant stays a Phase 3 stub. */
+/** Push actions routed through [ScreenPush]. The assistant opens the in-app sheet. */
 private val PUSH_ACTION_IDS: Set<String> =
     setOf(
         BuiltInAction.PUSH_SCREEN_TO_PC.id,
@@ -98,8 +99,8 @@ class AndroidTriggerEffects(
  * Unknown ids and unknown slots log a warning and toast. They do not throw.
  * [BuiltInAction.CYCLE_SAFETY_MODE] persists [SafetyMode.next] inside one DataStore edit.
  * The log line stays `cycle_safety_mode OLD -> NEW`; the toast uses the friendly mode name.
- * Push actions hand off to [ScreenPush]. [BuiltInAction.OPEN_CONTROL_ASSISTANT] toasts
- * `"open_control_assistant: coming in Phase 3"`.
+ * Push actions hand off to [ScreenPush]. [BuiltInAction.OPEN_CONTROL_ASSISTANT] opens the in-app sheet.
+ * A `custom_prompt_push` slot uses its saved prompt template when the caller did not pass one.
  */
 @Singleton
 class ActionRegistry
@@ -109,6 +110,7 @@ class ActionRegistry
         private val effects: TriggerEffects,
         private val pushes: ScreenPush,
         @SwitchboardScope private val scope: CoroutineScope,
+        private val assistant: AssistantOpener,
     ) : ActionDispatcher {
         /** Snapshot of the slot map. Mutating the returned map does not change the registry. */
         fun slots(): MutableMap<String, String> = LinkedHashMap(settings.triggerSlots.value)
@@ -139,12 +141,14 @@ class ActionRegistry
             extraPrompt: String? = null,
             targetOverride: String? = null,
         ) {
-            val actionId = settings.triggerSlots.value[slot]
+            val snapshot = settings.readSnapshot()
+            val actionId = snapshot.triggerSlots[slot]
             if (actionId.isNullOrBlank()) {
                 effects.report("unknown slot: $slot", warn = true)
                 return
             }
-            perform(actionId, extraPrompt, targetOverride)
+            val prompt = extraPrompt ?: promptTemplate(snapshot.promptTemplates, slot, actionId)
+            perform(actionId, prompt, targetOverride)
         }
 
         internal suspend fun perform(
@@ -159,7 +163,8 @@ class ActionRegistry
                 }
 
                 safeActionId == BuiltInAction.OPEN_CONTROL_ASSISTANT.id -> {
-                    effects.report("$safeActionId: coming in Phase 3")
+                    effects.report(safeActionId, toastMessage = "Assistant")
+                    assistant.open(extraPrompt)
                 }
 
                 safeActionId in PUSH_ACTION_IDS -> {
@@ -181,3 +186,12 @@ class ActionRegistry
             effects.refreshSafetyTile()
         }
     }
+
+private fun promptTemplate(
+    templates: Map<String, String>,
+    slot: String,
+    actionId: String,
+): String? {
+    if (actionId != BuiltInAction.CUSTOM_PROMPT_PUSH.id) return null
+    return templates[slot]?.takeIf { it.isNotBlank() }
+}

@@ -5,6 +5,8 @@ sealed class TopLevelRoute(
 ) {
     data object Server : TopLevelRoute("server")
 
+    data object Switchboard : TopLevelRoute("switchboard")
+
     data object Settings : TopLevelRoute("settings")
 
     data object About : TopLevelRoute("about")

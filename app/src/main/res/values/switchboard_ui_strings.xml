@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="switchboard_tab" translatable="false">Switchboard</string>
+    <string name="switchboard_tab_control" translatable="false">Control</string>
+    <string name="switchboard_tab_approvals" translatable="false">Approvals &amp; Feed</string>
+    <string name="switchboard_tab_mappings" translatable="false">Mappings &amp; Settings</string>
+    <string name="switchboard_server_label" translatable="false">MCP server</string>
+    <string name="switchboard_status_running" translatable="false">Running on port %1$d</string>
+    <string name="switchboard_status_stopped" translatable="false">Stopped</string>
+    <string name="switchboard_status_starting" translatable="false">Starting</string>
+    <string name="switchboard_status_stopping" translatable="false">Stopping</string>
+    <string name="switchboard_status_error" translatable="false">Not running</string>
+    <string name="switchboard_safety_mode" translatable="false">Safety mode</string>
+    <string name="switchboard_mode_read_only" translatable="false">Read-Only</string>
+    <string name="switchboard_mode_ask_first" translatable="false">Ask First</string>
+    <string name="switchboard_mode_full_auto" translatable="false">Full Auto</string>
+    <string name="switchboard_quick_actions" translatable="false">Quick actions</string>
+    <string name="switchboard_ask_assistant" translatable="false">Ask Assistant</string>
+    <string name="switchboard_assistant_title" translatable="false">Assistant</string>
+    <string name="switchboard_assistant_hint" translatable="false">Ask for a settings change</string>
+    <string name="switchboard_assistant_send" translatable="false">Send</string>
+    <string name="switchboard_assistant_no_key" translatable="false">Add a cloud API key in Mappings &amp; Settings. The assistant stays off until a key is saved.</string>
+    <string name="switchboard_assistant_close" translatable="false">Close assistant</string>
+    <string name="switchboard_approval_remaining" translatable="false">%1$ds left</string>
+    <string name="switchboard_approval_timed_out" translatable="false">Timed out</string>
+    <string name="switchboard_approvals_empty" translatable="false">No pending approvals</string>
+    <string name="switchboard_feed_title" translatable="false">Recent activity</string>
+    <string name="switchboard_feed_empty" translatable="false">No recent push or tool logs</string>
+    <string name="switchboard_log_push" translatable="false">Push</string>
+    <string name="switchboard_log_tool" translatable="false">Tool</string>
+    <string name="switchboard_mappings_slots" translatable="false">Trigger slots</string>
+    <string name="switchboard_mappings_essential_hint" translatable="false">Essential Key gestures stay mapped and dormant until Phase 4.</string>
+    <string name="switchboard_mappings_prompt" translatable="false">Prompt template</string>
+    <string name="switchboard_mappings_endpoints" translatable="false">Endpoints</string>
+    <string name="switchboard_pc_url" translatable="false">PC endpoint URL</string>
+    <string name="switchboard_pc_token" translatable="false">PC bearer token</string>
+    <string name="switchboard_cloud_url" translatable="false">Cloud API URL</string>
+    <string name="switchboard_cloud_key" translatable="false">Cloud API key</string>
+    <string name="switchboard_cloud_model" translatable="false">Cloud model</string>
+    <string name="switchboard_default_target" translatable="false">Default target</string>
+    <string name="switchboard_target_auto" translatable="false">Auto</string>
+    <string name="switchboard_target_pc" translatable="false">PC</string>
+    <string name="switchboard_target_cloud" translatable="false">Cloud</string>
+    <string name="switchboard_blocked_apps" translatable="false">Blocked apps</string>
+    <string name="switchboard_blocked_add" translatable="false">Add</string>
+    <string name="switchboard_blocked_hint" translatable="false">Package name</string>
+    <string name="switchboard_blocked_remove" translatable="false">Remove %1$s</string>
+    <string name="switchboard_permissions" translatable="false">Permissions</string>
+    <string name="switchboard_permission_accessibility" translatable="false">Accessibility</string>
+    <string name="switchboard_permission_notifications" translatable="false">Notifications</string>
+    <string name="switchboard_permission_write_secure" translatable="false">WRITE_SECURE_SETTINGS</string>
+    <string name="switchboard_permission_granted" translatable="false">Granted</string>
+    <string name="switchboard_permission_missing" translatable="false">Not granted</string>
+    <string name="switchboard_permission_open_settings" translatable="false">Open settings</string>
+    <string name="switchboard_permission_secure_hint" translatable="false">This permission is granted with adb shell pm grant. The button opens app info.</string>
+    <string name="switchboard_show_secret" translatable="false">Show secret</string>
+    <string name="switchboard_hide_secret" translatable="false">Hide secret</string>
+    <string name="switchboard_slot_shortcut_1" translatable="false">Shortcut 1</string>
+    <string name="switchboard_slot_shortcut_2" translatable="false">Shortcut 2</string>
+    <string name="switchboard_slot_shortcut_3" translatable="false">Shortcut 3</string>
+    <string name="switchboard_slot_shortcut_4" translatable="false">Shortcut 4</string>
+    <string name="switchboard_slot_qs_tile" translatable="false">Quick Settings tile</string>
+    <string name="switchboard_slot_essential_single" translatable="false">Essential single</string>
+    <string name="switchboard_slot_essential_double" translatable="false">Essential double</string>
+    <string name="switchboard_slot_essential_triple" translatable="false">Essential triple</string>
+    <string name="switchboard_slot_essential_long" translatable="false">Essential long press</string>
+    <string name="switchboard_slot_unknown" translatable="false">Slot</string>
+    <string name="switchboard_action_unknown" translatable="false">Custom action</string>
+</resources>

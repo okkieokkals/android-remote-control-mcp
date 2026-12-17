@@ -2,6 +2,8 @@ package com.danielealbano.androidremotecontrolmcp.core.routing
 
 import com.danielealbano.androidremotecontrolmcp.core.settings.DEFAULT_CLOUD_API_URL
 import com.danielealbano.androidremotecontrolmcp.core.settings.DEFAULT_CLOUD_MODEL
+import com.danielealbano.androidremotecontrolmcp.core.settings.DEFAULT_TARGET_CLOUD
+import com.danielealbano.androidremotecontrolmcp.core.settings.DEFAULT_TARGET_PC
 import com.danielealbano.androidremotecontrolmcp.core.settings.SwitchboardSettings
 import com.danielealbano.androidremotecontrolmcp.core.settings.SwitchboardSettingsRepository
 import com.danielealbano.androidremotecontrolmcp.core.triggers.TriggerEffects
@@ -146,8 +148,9 @@ class SwitchboardPush
             bundle: PushBundle,
             forceLane: String?,
         ): DispatchResult {
-            val config = settings.readSnapshot().toRoutingConfig()
-            return dispatcher.pushBundle(bundle, config, forceLane)
+            val snapshot = settings.readSnapshot()
+            val lane = resolveForceLane(forceLane, snapshot.defaultTarget)
+            return dispatcher.pushBundle(bundle, snapshot.toRoutingConfig(), lane)
         }
 
         private fun report(
@@ -193,6 +196,19 @@ private fun toastFor(error: DispatchResult.Error): String =
         error.httpStatus != null -> "Push failed (HTTP ${error.httpStatus})"
         else -> TOAST_FAILED
     }
+
+/** Explicit lane wins. auto and blank stay null so the dispatcher keeps its probe-then-cloud path. */
+internal fun resolveForceLane(
+    explicit: String?,
+    defaultTarget: String,
+): String? {
+    val requested = explicit?.takeIf { it.isNotBlank() }
+    if (requested != null) return requested
+    return when (defaultTarget) {
+        DEFAULT_TARGET_PC, DEFAULT_TARGET_CLOUD -> defaultTarget
+        else -> null
+    }
+}
 
 internal fun SwitchboardSettings.toRoutingConfig(): RoutingConfig =
     RoutingConfig(

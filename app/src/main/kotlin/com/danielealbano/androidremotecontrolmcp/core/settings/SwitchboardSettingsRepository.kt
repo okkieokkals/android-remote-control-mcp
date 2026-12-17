@@ -50,6 +50,8 @@ class SwitchboardSettingsRepository
         val cloudModel: StateFlow<String> = settings.mapState { it.cloudModel }
         val essentialKeyEnabled: StateFlow<Boolean> = settings.mapState { it.essentialKeyEnabled }
         val triggerSlots: StateFlow<Map<String, String>> = settings.mapState { it.triggerSlots }
+        val defaultTarget: StateFlow<String> = settings.mapState { it.defaultTarget }
+        val promptTemplates: StateFlow<Map<String, String>> = settings.mapState { it.promptTemplates }
 
         suspend fun setSafetyMode(mode: SafetyMode) = editSettings { it.copy(safetyMode = mode) }
 
@@ -103,6 +105,21 @@ class SwitchboardSettingsRepository
             current.copy(triggerSlots = updated)
         }
 
+        suspend fun setDefaultTarget(target: String) = editSettings { it.copy(defaultTarget = normalizeDefaultTarget(target)) }
+
+        suspend fun setPromptTemplates(templates: Map<String, String>) =
+            editSettings { it.copy(promptTemplates = LinkedHashMap(templates)) }
+
+        /** Blank text removes the slot's template. */
+        suspend fun setPromptTemplate(
+            slot: String,
+            template: String,
+        ) = editSettings { current ->
+            val updated = LinkedHashMap(current.promptTemplates)
+            if (template.isBlank()) updated.remove(slot) else updated[slot] = template
+            current.copy(promptTemplates = updated)
+        }
+
         private suspend fun editSettings(transform: (SwitchboardSettings) -> SwitchboardSettings) {
             dataStore.edit { prefs -> write(prefs, transform(decode(prefs))) }
         }
@@ -118,6 +135,8 @@ class SwitchboardSettingsRepository
                 cloudModel = prefs[SwitchboardPreferenceKeys.cloudModel] ?: DEFAULT_CLOUD_MODEL,
                 essentialKeyEnabled = prefs[SwitchboardPreferenceKeys.essentialKeyEnabled] ?: false,
                 triggerSlots = decodeTriggerSlots(prefs[SwitchboardPreferenceKeys.triggerSlots]),
+                defaultTarget = normalizeDefaultTarget(prefs[SwitchboardPreferenceKeys.defaultTarget]),
+                promptTemplates = decodePromptTemplates(prefs[SwitchboardPreferenceKeys.promptTemplates]),
             )
 
         private fun write(
@@ -133,6 +152,8 @@ class SwitchboardSettingsRepository
             prefs[SwitchboardPreferenceKeys.cloudModel] = value.cloudModel
             prefs[SwitchboardPreferenceKeys.essentialKeyEnabled] = value.essentialKeyEnabled
             prefs[SwitchboardPreferenceKeys.triggerSlots] = encodeTriggerSlots(value.triggerSlots)
+            prefs[SwitchboardPreferenceKeys.defaultTarget] = normalizeDefaultTarget(value.defaultTarget)
+            prefs[SwitchboardPreferenceKeys.promptTemplates] = encodeStringMap(value.promptTemplates)
         }
     }
 

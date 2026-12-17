@@ -13,6 +13,12 @@ import java.util.concurrent.ConcurrentHashMap
 const val SOURCE_PC_MCP: String = "PC_MCP"
 const val SOURCE_LOCAL_ASSISTANT: String = "LOCAL_ASSISTANT"
 
+/** On-phone control assistant. A label only; the gate does not branch on it. */
+const val SOURCE_ASSISTANT: String = "ASSISTANT"
+
+/** Default Ask First wait. The in-app card counts down from this unless a call overrides it. */
+const val DEFAULT_APPROVAL_TIMEOUT_MS: Long = 45_000L
+
 enum class SafetyMode {
     READ_ONLY,
     ASK_FIRST,
@@ -67,6 +73,7 @@ data class PendingApproval(
     val source: String,
     val risk: ActionRisk,
     val createdAtMs: Long = System.currentTimeMillis(),
+    val timeoutMs: Long = DEFAULT_APPROVAL_TIMEOUT_MS,
 )
 
 sealed interface GateDecision {
@@ -102,7 +109,7 @@ class SafetyGateManager(
         summary: String,
         source: String,
         risk: ActionRisk,
-        timeoutMs: Long = 45_000L,
+        timeoutMs: Long = DEFAULT_APPROVAL_TIMEOUT_MS,
         targetPackageOverride: String? = null,
         targetPackages: Collection<String> = emptyList(),
     ): GateDecision {
@@ -130,6 +137,7 @@ class SafetyGateManager(
                     GateDecision.Denied("Blocked by READ_ONLY safety mode.")
                 }
             }
+
             SafetyMode.FULL_AUTO -> {
                 if (risk == ActionRisk.ELEVATED_SHELL) {
                     requestUserApproval(title, summary, source, risk, timeoutMs)
@@ -137,6 +145,7 @@ class SafetyGateManager(
                     GateDecision.Allowed
                 }
             }
+
             SafetyMode.ASK_FIRST -> {
                 if (risk == ActionRisk.READ) {
                     GateDecision.Allowed
@@ -174,7 +183,14 @@ class SafetyGateManager(
         if (!canRequestApproval()) {
             return GateDecision.Denied("Safety approval notifications are disabled.")
         }
-        val request = PendingApproval(title = title, summary = summary, source = source, risk = risk)
+        val request =
+            PendingApproval(
+                title = title,
+                summary = summary,
+                source = source,
+                risk = risk,
+                timeoutMs = timeoutMs,
+            )
         val deferred = CompletableDeferred<Boolean>()
         pendingDeferreds[request.id] = deferred
         _pendingQueue.update { it + request }

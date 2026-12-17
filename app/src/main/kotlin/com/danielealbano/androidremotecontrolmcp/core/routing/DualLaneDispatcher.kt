@@ -216,6 +216,43 @@ class DualLaneDispatcher(
             }
         }.getOrElse { DispatchResult.Error("Cloud call failed: ${it.message}", route = "cloud") }
 
+    /**
+     * Multi-turn chat completion for the on-phone assistant.
+     * Tool schemas are sanitized again here so a caller cannot skip the xAI strip.
+     */
+    suspend fun completeChat(
+        messages: JsonArray,
+        tools: JsonElement?,
+        config: RoutingConfig,
+    ): DispatchResult =
+        runCatching {
+            val payload =
+                buildJsonObject {
+                    put("model", config.cloudModel)
+                    put("messages", messages)
+                    if (tools != null) {
+                        put("tools", sanitizeSchemaForXai(tools))
+                        put("tool_choice", "auto")
+                    }
+                }
+            val response =
+                http.post(config.cloudApiBaseUrl) {
+                    header(HttpHeaders.Authorization, "Bearer ${config.cloudApiKey}")
+                    contentType(ContentType.Application.Json)
+                    setBody(payload.toString())
+                }
+            val body = response.bodyAsText()
+            if (response.status.isSuccess()) {
+                DispatchResult.CloudResponse(body, response.status.value)
+            } else {
+                DispatchResult.Error(
+                    "Cloud API HTTP ${response.status.value}: ${body.take(CLOUD_ERROR_BODY_CHARS)}",
+                    httpStatus = response.status.value,
+                    route = "cloud",
+                )
+            }
+        }.getOrElse { DispatchResult.Error("Cloud call failed: ${it.message}", route = "cloud") }
+
     private suspend fun pcResult(response: HttpResponse): DispatchResult =
         if (response.status.isSuccess()) {
             DispatchResult.DeliveredToPc(response.bodyAsText(), response.status.value)

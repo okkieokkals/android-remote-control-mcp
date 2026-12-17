@@ -3,6 +3,7 @@ package com.danielealbano.androidremotecontrolmcp.core.triggers
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import com.danielealbano.androidremotecontrolmcp.core.assistant.AssistantOpener
 import com.danielealbano.androidremotecontrolmcp.core.routing.ScreenPush
 import com.danielealbano.androidremotecontrolmcp.core.safety.SafetyMode
 import com.danielealbano.androidremotecontrolmcp.core.settings.SwitchboardSettingsRepository
@@ -125,11 +126,12 @@ class TriggerSystemTest {
         }
 
     @Test
-    fun `push actions delegate and the assistant stays a phase 3 stub`() =
+    fun `push actions delegate and the assistant opens`() =
         runTest(UnconfinedTestDispatcher()) {
             val effects = RecordingEffects()
             val push = RecordingPush()
-            val registry = registry("phase2", effects, push)
+            val opener = RecordingOpener()
+            val registry = registry("phase3", effects, push, opener)
             val pushes =
                 listOf(
                     BuiltInAction.PUSH_SCREEN_TO_PC.id,
@@ -144,10 +146,9 @@ class TriggerSystemTest {
                 pushes.map { Triple(it, "summarize", "cloud") },
                 push.calls,
             )
-            assertEquals(
-                listOf("${BuiltInAction.OPEN_CONTROL_ASSISTANT.id}: coming in Phase 3"),
-                effects.infos,
-            )
+            assertEquals(listOf(BuiltInAction.OPEN_CONTROL_ASSISTANT.id), effects.infos)
+            assertEquals(listOf("Assistant"), effects.toasts)
+            assertEquals(listOf("summarize"), opener.prompts)
             assertEquals(emptyList<String>(), effects.warnings)
 
             registry.perform("not_an_action", null, null)
@@ -190,10 +191,37 @@ class TriggerSystemTest {
         assertEquals("Push clipboa", clampShortLabel("Push clipboard to PC"))
     }
 
+    @Test
+    fun `a custom prompt slot sends the saved template unless a prompt is passed`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val push = RecordingPush()
+            val store =
+                PreferenceDataStoreFactory.create(
+                    scope = backgroundScope,
+                    produceFile = { File(tempDir, "template.preferences_pb") },
+                )
+            val settings = SwitchboardSettingsRepository(store, backgroundScope)
+            val registry = ActionRegistry(settings, RecordingEffects(), push, backgroundScope, RecordingOpener())
+            settings.setPromptTemplate(TriggerSlot.ESSENTIAL_LONG, "Extract tasks")
+            settings.settings.first { it.promptTemplates[TriggerSlot.ESSENTIAL_LONG] == "Extract tasks" }
+            registry.dispatchSlot(TriggerSlot.ESSENTIAL_LONG)
+            registry.dispatchSlot(TriggerSlot.ESSENTIAL_LONG, extraPrompt = "now")
+            registry.dispatchSlot(TriggerSlot.SHORTCUT_1)
+            assertEquals(
+                listOf(
+                    Triple(BuiltInAction.CUSTOM_PROMPT_PUSH.id, "Extract tasks", null),
+                    Triple(BuiltInAction.CUSTOM_PROMPT_PUSH.id, "now", null),
+                    Triple(BuiltInAction.PUSH_SCREEN_TO_PC.id, null, null),
+                ),
+                push.calls,
+            )
+        }
+
     private fun TestScope.registry(
         name: String,
         effects: RecordingEffects = RecordingEffects(),
         push: ScreenPush = RecordingPush(),
+        assistant: AssistantOpener = RecordingOpener(),
     ): ActionRegistry {
         val store =
             PreferenceDataStoreFactory.create(
@@ -201,7 +229,7 @@ class TriggerSystemTest {
                 produceFile = { File(tempDir, "$name.preferences_pb") },
             )
         val settings = SwitchboardSettingsRepository(store, backgroundScope)
-        return ActionRegistry(settings, effects, push, backgroundScope)
+        return ActionRegistry(settings, effects, push, backgroundScope, assistant)
     }
 
     private fun TestScope.storedRegistry(
@@ -214,7 +242,15 @@ class TriggerSystemTest {
                 produceFile = { File(tempDir, "$name.preferences_pb") },
             )
         val settings = SwitchboardSettingsRepository(store, backgroundScope)
-        return Triple(store, settings, ActionRegistry(settings, effects, RecordingPush(), backgroundScope))
+        return Triple(store, settings, ActionRegistry(settings, effects, RecordingPush(), backgroundScope, RecordingOpener()))
+    }
+}
+
+private class RecordingOpener : AssistantOpener {
+    val prompts = mutableListOf<String?>()
+
+    override fun open(prompt: String?) {
+        prompts += prompt
     }
 }
 

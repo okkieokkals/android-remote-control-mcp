@@ -17,6 +17,7 @@ const val RUN_ACTION: String = "io.github.okkieokkals.switchboard.RUN_ACTION"
 const val EXTRA_ACTION_ID: String = "action_id"
 const val EXTRA_PROMPT: String = "prompt"
 const val EXTRA_TARGET: String = "target"
+const val EXTRA_OPEN_ASSISTANT: String = "open_assistant"
 
 enum class BuiltInAction(
     val id: String,
