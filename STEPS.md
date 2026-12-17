@@ -24,3 +24,4 @@
 - [x] Phase 4 b2e20aea + notes fef43314
 - [x] Final agy review (agy-final.log); fixes + OAuth default off 6380817a (3499 tests, 0 failures); geo db kept
 - [ ] Final device install + smoke test: phone not on adb at 12:12
+- [x] Final device install 6380817a (13:03) + smoke: slot essential_double -> assistant, cycle READ_ONLY<->ASK_FIRST only, ends READ_ONLY, /mcp 401/200, no crash
