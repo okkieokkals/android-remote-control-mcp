@@ -100,7 +100,34 @@ class McpToolSafetyGateTest {
         assertEquals(null, targetPackageOf("tap", json("package_id" to "a.b")))
         assertEquals(null, targetPackageOf("open_app", null))
         assertEquals(null, targetPackageOf("send_intent", json("component" to "")))
+        assertEquals(
+            setOf("com.example.notes", "com.bunq.android"),
+            targetPackagesOf(
+                "send_intent",
+                json("package" to "com.example.notes", "component" to "com.bunq.android/com.bunq.android.Ui"),
+            ),
+        )
     }
+
+    @Test
+    fun `send_intent is blocked when the component package is blocked and the package is not`() =
+        runTest {
+            val blocked =
+                invoke(
+                    enforcing(SafetyMode.FULL_AUTO),
+                    "send_intent",
+                    arguments =
+                        json(
+                            "package" to "com.example.notes",
+                            "component" to "com.bunq.android/com.bunq.android.MainActivity",
+                        ),
+                ) { ok("sent") }
+            assertTrue(blocked.isError == true)
+            assertEquals(
+                "Safety gate denied (send_intent): Blocked while sensitive app (com.bunq.android) is targeted.",
+                blocked.text(),
+            )
+        }
 
     @Test
     fun `pass through runs the handler`() =

@@ -61,6 +61,7 @@ interface TriggerEffects {
     fun report(
         message: String,
         warn: Boolean = false,
+        toastMessage: String? = null,
     )
 
     fun refreshSafetyTile()
@@ -72,9 +73,11 @@ class AndroidTriggerEffects(
     override fun report(
         message: String,
         warn: Boolean,
+        toastMessage: String?,
     ) {
         if (warn) Log.w(TRIGGER_LOG_TAG, message) else Log.i(TRIGGER_LOG_TAG, message)
-        val show = { Toast.makeText(context.applicationContext, message, Toast.LENGTH_SHORT).show() }
+        val shown = toastMessage ?: message
+        val show = { Toast.makeText(context.applicationContext, shown, Toast.LENGTH_SHORT).show() }
         if (Looper.myLooper() == Looper.getMainLooper()) {
             show()
         } else {
@@ -93,8 +96,9 @@ class AndroidTriggerEffects(
  * Maps trigger slots to action ids and runs them.
  *
  * Unknown ids and unknown slots log a warning and toast. They do not throw.
- * [BuiltInAction.CYCLE_SAFETY_MODE] persists [SafetyMode.next]. The other built-ins toast
- * `"<action_id>: coming in Phase 2"`.
+ * [BuiltInAction.CYCLE_SAFETY_MODE] persists [SafetyMode.next] inside one DataStore edit.
+ * The log line stays `cycle_safety_mode OLD -> NEW`; the toast uses the friendly mode name.
+ * The other built-ins toast `"<action_id>: coming in Phase 2"`.
  */
 @Singleton
 class ActionRegistry
@@ -119,10 +123,11 @@ class ActionRegistry
             extraPrompt: String?,
             targetOverride: String?,
         ) {
+            val safeActionId = sanitizeActionId(actionId)
             scope.launch {
-                runCatching { perform(actionId, extraPrompt, targetOverride) }
+                runCatching { perform(safeActionId, extraPrompt, targetOverride) }
                     .onFailure { error ->
-                        effects.report("action $actionId failed: ${error.message}", warn = true)
+                        effects.report("action $safeActionId failed: ${error.message}", warn = true)
                     }
             }
         }
@@ -146,21 +151,23 @@ class ActionRegistry
             extraPrompt: String?,
             targetOverride: String?,
         ) {
+            val safeActionId = sanitizeActionId(actionId)
             when {
-                actionId == BuiltInAction.CYCLE_SAFETY_MODE.id -> cycleSafetyMode()
-                actionId in PHASE_2_ACTION_IDS -> {
+                safeActionId == BuiltInAction.CYCLE_SAFETY_MODE.id -> cycleSafetyMode()
+                safeActionId in PHASE_2_ACTION_IDS -> {
                     // extraPrompt and targetOverride are accepted for Phase 2 routing and ignored here
-                    effects.report("$actionId: coming in Phase 2")
+                    effects.report("$safeActionId: coming in Phase 2")
                 }
-                else -> effects.report("unknown action: $actionId", warn = true)
+                else -> effects.report("unknown action: $safeActionId", warn = true)
             }
         }
 
         private suspend fun cycleSafetyMode() {
-            val previous = settings.safetyMode.value
-            val next = previous.next()
-            settings.setSafetyMode(next)
-            effects.report("cycle_safety_mode ${previous.name} -> ${next.name}")
+            val (previous, next) = settings.cycleSafetyMode()
+            effects.report(
+                "cycle_safety_mode ${previous.name} -> ${next.name}",
+                toastMessage = "Safety mode: ${next.displayName()}",
+            )
             effects.refreshSafetyTile()
         }
     }

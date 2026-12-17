@@ -27,6 +27,14 @@ enum class SafetyMode {
             FULL_AUTO -> READ_ONLY
         }
 
+    /** Tile subtitle and the cycle toast. The log line keeps the enum name. */
+    fun displayName(): String =
+        when (this) {
+            READ_ONLY -> "Read-Only"
+            ASK_FIRST -> "Ask First"
+            FULL_AUTO -> "Full Auto"
+        }
+
     companion object {
         /** Stored as the enum name. Missing or unknown values stay Ask First. */
         fun fromStored(raw: String?): SafetyMode = entries.firstOrNull { it.name == raw } ?: ASK_FIRST
@@ -96,9 +104,15 @@ class SafetyGateManager(
         risk: ActionRisk,
         timeoutMs: Long = 45_000L,
         targetPackageOverride: String? = null,
+        targetPackages: Collection<String> = emptyList(),
     ): GateDecision {
-        val foreground = blockedPackage(getForegroundPackage())
-        val target = blockedPackage(targetPackageOverride)
+        val (mode, blocked) = settings.readSafetyState()
+        val foreground = blockedPackage(getForegroundPackage(), blocked)
+        val target =
+            sequence {
+                if (!targetPackageOverride.isNullOrBlank()) yield(targetPackageOverride)
+                yieldAll(targetPackages)
+            }.firstNotNullOfOrNull { blockedPackage(it, blocked) }
         if (risk != ActionRisk.WRITE_APP_SETTING) {
             if (foreground != null) {
                 return GateDecision.Denied("Blocked while sensitive app ($foreground) is in foreground.")
@@ -108,7 +122,7 @@ class SafetyGateManager(
             }
         }
 
-        return when (settings.safetyMode.value) {
+        return when (mode) {
             SafetyMode.READ_ONLY -> {
                 if (risk == ActionRisk.READ || risk == ActionRisk.WRITE_APP_SETTING) {
                     GateDecision.Allowed
@@ -142,9 +156,12 @@ class SafetyGateManager(
         _pendingQueue.update { queue -> queue.filterNot { it.id == approvalId } }
     }
 
-    private fun blockedPackage(candidate: String?): String? {
+    private fun blockedPackage(
+        candidate: String?,
+        blocked: Set<String>,
+    ): String? {
         if (candidate.isNullOrBlank()) return null
-        return candidate.takeIf { it in settings.blockedPackages.value }
+        return candidate.takeIf { it in blocked }
     }
 
     private suspend fun requestUserApproval(
@@ -161,10 +178,10 @@ class SafetyGateManager(
         val deferred = CompletableDeferred<Boolean>()
         pendingDeferreds[request.id] = deferred
         _pendingQueue.update { it + request }
-        onNotifyApprovalNeeded(request, timeoutMs)
 
         val approved =
             try {
+                onNotifyApprovalNeeded(request, timeoutMs)
                 withTimeoutOrNull(timeoutMs) { deferred.await() } ?: false
             } finally {
                 pendingDeferreds.remove(request.id)

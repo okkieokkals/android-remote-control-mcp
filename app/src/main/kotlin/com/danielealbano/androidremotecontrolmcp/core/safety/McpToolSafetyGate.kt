@@ -57,21 +57,34 @@ internal fun riskOf(toolName: String): ActionRisk =
         else -> ActionRisk.WRITE_DEVICE_OR_UI
     }
 
-/** Package a tool call names explicitly. Foreground is resolved inside [SafetyGateManager]. */
+/**
+ * Packages a tool call names explicitly. Foreground is resolved inside [SafetyGateManager].
+ *
+ * [send_intent] contributes both `package` and the package half of `component` (`substringBefore('/')`).
+ * A benign package next to a blocked component is still blocked: Android can resolve the component explicitly.
+ */
+internal fun targetPackagesOf(
+    toolName: String,
+    arguments: JsonObject?,
+): Set<String> {
+    if (arguments == null) return emptySet()
+    return when (toolName) {
+        "open_app", "close_app" -> setOfNotNull(jsonString(arguments, "package_id"))
+        "open_uri" -> setOfNotNull(jsonString(arguments, "package_name"))
+        "send_intent" ->
+            setOfNotNull(
+                jsonString(arguments, "package"),
+                jsonString(arguments, "component")?.substringBefore('/')?.takeIf { it.isNotBlank() },
+            )
+        else -> emptySet()
+    }
+}
+
+/** First explicit package, for callers that only display one target. */
 internal fun targetPackageOf(
     toolName: String,
     arguments: JsonObject?,
-): String? {
-    if (arguments == null) return null
-    return when (toolName) {
-        "open_app", "close_app" -> jsonString(arguments, "package_id")
-        "open_uri" -> jsonString(arguments, "package_name")
-        "send_intent" ->
-            jsonString(arguments, "package")
-                ?: jsonString(arguments, "component")?.substringBefore('/')?.takeIf { it.isNotBlank() }
-        else -> null
-    }
-}
+): String? = targetPackagesOf(toolName, arguments).firstOrNull()
 
 internal fun deniedToolResult(
     toolName: String,
@@ -119,7 +132,7 @@ class McpToolSafetyGate internal constructor(
                     source = SOURCE_PC_MCP,
                     risk = riskOf(toolName),
                     timeoutMs = timeoutMs,
-                    targetPackageOverride = targetPackageOf(toolName, request.arguments),
+                    targetPackages = targetPackagesOf(toolName, request.arguments),
                 )
             }
     }

@@ -12,6 +12,9 @@ import dagger.hilt.android.EntryPointAccessors
  * `am start -a io.github.okkieokkals.switchboard.RUN_ACTION --es action_id push_screen_to_pc`
  * Declare in AndroidManifest with android:theme="@android:style/Theme.Translucent.NoTitleBar".
  *
+ * Exported with no permission so those apps can start it. Any local app can fire an action, including
+ * `cycle_safety_mode`. [readActionId] strips control characters and caps the id before it is logged or toasted.
+ *
  * Resolves [TriggerBridge] from Hilt when glue has not assigned it yet, so a cold start still dispatches.
  */
 class ShortcutTriggerActivity : Activity() {

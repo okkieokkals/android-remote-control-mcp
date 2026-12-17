@@ -16,8 +16,9 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Quick Settings tile. Subtitle is the current [SafetyMode] name.
- * [SafetyMode.READ_ONLY] is inactive; Ask First and Full Auto are active. Click cycles the mode.
+ * Quick Settings tile. Subtitle is the friendly safety-mode name.
+ * [SafetyMode.READ_ONLY] is inactive; Ask First and Full Auto are active.
+ * Click unlocks the device, then cycles the mode.
  */
 @AndroidEntryPoint
 class SafetyModeTileService : TileService() {
@@ -51,14 +52,17 @@ class SafetyModeTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        actionDispatcher.dispatch(BuiltInAction.CYCLE_SAFETY_MODE.id)
+        unlockAndRun {
+            actionDispatcher.dispatch(BuiltInAction.CYCLE_SAFETY_MODE.id)
+        }
     }
 
     private fun show(mode: SafetyMode) {
-        qsTile.state = if (mode == SafetyMode.READ_ONLY) Tile.STATE_INACTIVE else Tile.STATE_ACTIVE
-        qsTile.subtitle = mode.name
-        qsTile.label = getString(R.string.switchboard_tile_label)
-        qsTile.icon = Icon.createWithResource(this, R.drawable.ic_switchboard_tile)
-        qsTile.updateTile()
+        val tile = qsTile ?: return
+        tile.state = if (mode == SafetyMode.READ_ONLY) Tile.STATE_INACTIVE else Tile.STATE_ACTIVE
+        tile.subtitle = mode.displayName()
+        tile.label = getString(R.string.switchboard_tile_label)
+        tile.icon = Icon.createWithResource(this, R.drawable.ic_switchboard_tile)
+        tile.updateTile()
     }
 }

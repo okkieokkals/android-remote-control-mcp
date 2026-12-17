@@ -7,12 +7,19 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * Mode and blocked-app list the safety gate reads on every call.
  *
- * Session B's settings repository replaces [InMemorySafetySettings]. The flows are hot: [SafetyGateManager] reads
- * [StateFlow.value] when a call is decided and does not collect them.
+ * [safetyMode] and [blockedPackages] are hot flows for the tile and shortcuts. [SafetyGateManager] does not trust
+ * [StateFlow.value] on a cold start: that value is the in-memory default until DataStore finishes its first read.
+ * [readSafetyState] suspends until the persisted snapshot is available.
  */
 interface SafetySettingsProvider {
     val safetyMode: StateFlow<SafetyMode>
     val blockedPackages: StateFlow<Set<String>>
+
+    /**
+     * Hydrated mode and block list.
+     * The default reads the in-memory flows, which are never waiting on disk.
+     */
+    suspend fun readSafetyState(): Pair<SafetyMode, Set<String>> = safetyMode.value to blockedPackages.value
 }
 
 /**

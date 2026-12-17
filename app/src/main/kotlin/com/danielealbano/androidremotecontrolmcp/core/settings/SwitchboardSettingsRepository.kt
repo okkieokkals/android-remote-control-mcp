@@ -14,6 +14,7 @@ import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
@@ -23,8 +24,9 @@ import javax.inject.Singleton
  * Dedicated `switchboard_settings` Preferences DataStore.
  *
  * Implements [SafetySettingsProvider] so the safety gate reads the persisted mode and blocked
- * packages. [safetyMode] is stored as the enum name. Cached with [SharingStarted.Eagerly] so the
- * gate can read [StateFlow.value] without suspending.
+ * packages. [safetyMode] is stored as the enum name. Cached with [SharingStarted.Eagerly] for the
+ * tile and shortcuts. The gate uses [readSafetyState], which waits for the DataStore read, because
+ * the eager flow's initial value is the unhydrated default.
  */
 @Singleton
 @Suppress("TooManyFunctions")
@@ -50,6 +52,28 @@ class SwitchboardSettingsRepository
         val triggerSlots: StateFlow<Map<String, String>> = settings.mapState { it.triggerSlots }
 
         suspend fun setSafetyMode(mode: SafetyMode) = editSettings { it.copy(safetyMode = mode) }
+
+        /**
+         * Advances the persisted mode inside one [DataStore.edit] transaction.
+         * Returns the mode that was stored and the mode that replaced it.
+         * Does not read [safetyMode]'s in-memory value, which is still the default until hydration.
+         */
+        suspend fun cycleSafetyMode(): Pair<SafetyMode, SafetyMode> {
+            var previous = SafetyMode.ASK_FIRST
+            var next = SafetyMode.ASK_FIRST
+            dataStore.edit { prefs ->
+                val current = decode(prefs)
+                previous = current.safetyMode
+                next = current.safetyMode.next()
+                write(prefs, current.copy(safetyMode = next))
+            }
+            return previous to next
+        }
+
+        override suspend fun readSafetyState(): Pair<SafetyMode, Set<String>> {
+            val snapshot = decode(dataStore.data.first())
+            return snapshot.safetyMode to snapshot.blockedPackages
+        }
 
         suspend fun setBlockedPackages(packages: Set<String>) = editSettings { it.copy(blockedPackages = packages) }
 
@@ -122,6 +146,15 @@ private fun <T, R> StateFlow<T>.mapState(transform: (T) -> R): StateFlow<R> =
             get() = transform(this@mapState.value)
 
         override suspend fun collect(collector: FlowCollector<R>): Nothing {
-            this@mapState.collect { collector.emit(transform(it)) }
+            var seen = false
+            var last: R? = null
+            this@mapState.collect { upstream ->
+                val mapped = transform(upstream)
+                if (!seen || last != mapped) {
+                    seen = true
+                    last = mapped
+                    collector.emit(mapped)
+                }
+            }
         }
     }

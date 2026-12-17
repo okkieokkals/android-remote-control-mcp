@@ -137,6 +137,30 @@ class EssentialKeyGestureDetector(
     }
 }
 
-/** Reads an action id from the spec extras or from a `?action=` URI. */
-internal fun readActionId(intent: Intent?): String? =
-    intent?.getStringExtra(EXTRA_ACTION_ID) ?: intent?.data?.getQueryParameter("action")
+/** Cap for action ids copied into logs and toasts. Longer values are truncated. */
+internal const val MAX_ACTION_ID_CHARS: Int = 64
+
+/** Launcher short labels stay within the shortcut grid. */
+internal const val MAX_SHORT_LABEL_CHARS: Int = 12
+
+/**
+ * Drops ISO control characters and caps the length.
+ * [ShortcutTriggerActivity] is exported, so a local app can pass an arbitrary `action_id`.
+ */
+internal fun sanitizeActionId(raw: String): String {
+    val out = StringBuilder(minOf(raw.length, MAX_ACTION_ID_CHARS))
+    for (ch in raw) {
+        if (ch.isISOControl()) continue
+        out.append(ch)
+        if (out.length == MAX_ACTION_ID_CHARS) break
+    }
+    return out.toString()
+}
+
+internal fun clampShortLabel(label: String): String = label.take(MAX_SHORT_LABEL_CHARS)
+
+/** Reads an action id from the spec extras or from a `?action=` URI, then sanitizes it. */
+internal fun readActionId(intent: Intent?): String? {
+    val raw = intent?.getStringExtra(EXTRA_ACTION_ID) ?: intent?.data?.getQueryParameter("action")
+    return raw?.let(::sanitizeActionId)
+}

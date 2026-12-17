@@ -4,4 +4,6 @@
     <string name="notification_channel_safety_approval_description" translatable="false">Asks before a tool changes the device</string>
     <string name="safety_approval_allow" translatable="false">Allow</string>
     <string name="safety_approval_deny" translatable="false">Deny</string>
+    <string name="safety_approval_title" translatable="false">Allow MCP tool: %1$s?</string>
+    <string name="safety_approval_public_title" translatable="false">Safety approval</string>
 </resources>

@@ -1,6 +1,8 @@
 package com.danielealbano.androidremotecontrolmcp.core.safety
 
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -239,6 +241,29 @@ class SafetyGateManagerTest {
     }
 
     @Test
+    fun `evaluate uses the hydrated read when the flow still has the default`() =
+        runTest {
+            val gate = SafetyGateManager(StaleUntilHydratedSettings())
+            assertEquals(
+                GateDecision.Denied("Blocked by READ_ONLY safety mode."),
+                gate.evaluate("tap", "tap", SOURCE_PC_MCP, ActionRisk.WRITE_DEVICE_OR_UI),
+            )
+            assertTrue(gate.pendingQueue.value.isEmpty())
+        }
+
+    @Test
+    fun `a throwing approval notification still clears the queue`() =
+        runTest {
+            val gate = gate(SafetyMode.ASK_FIRST, onNotify = { _, _ -> error("notifications revoked") })
+            val decision =
+                runCatching {
+                    gate.evaluate("tap", "tap", SOURCE_PC_MCP, ActionRisk.WRITE_DEVICE_OR_UI)
+                }
+            assertTrue(decision.isFailure)
+            assertTrue(gate.pendingQueue.value.isEmpty())
+        }
+
+    @Test
     fun `the mode is read on each call`() =
         runTest {
             val settings = InMemorySafetySettings(initialMode = SafetyMode.READ_ONLY)
@@ -283,4 +308,13 @@ class SafetyGateManagerTest {
             onApprovalDismissed = onApprovalDismissed,
             canRequestApproval = canRequestApproval,
         )
+}
+
+/** Flow still shows the unhydrated default; the suspend read has the persisted mode. */
+private class StaleUntilHydratedSettings : SafetySettingsProvider {
+    override val safetyMode: StateFlow<SafetyMode> = MutableStateFlow(SafetyMode.ASK_FIRST)
+    override val blockedPackages: StateFlow<Set<String>> = MutableStateFlow(DEFAULT_BLOCKED_PACKAGES)
+
+    override suspend fun readSafetyState(): Pair<SafetyMode, Set<String>> =
+        SafetyMode.READ_ONLY to DEFAULT_BLOCKED_PACKAGES
 }

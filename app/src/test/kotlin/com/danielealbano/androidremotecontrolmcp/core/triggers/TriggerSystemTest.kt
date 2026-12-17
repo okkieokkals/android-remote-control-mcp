@@ -102,6 +102,14 @@ class TriggerSystemTest {
                 ),
                 effects.infos,
             )
+            assertEquals(
+                listOf(
+                    "Safety mode: Full Auto",
+                    "Safety mode: Read-Only",
+                    "Safety mode: Ask First",
+                ),
+                effects.toasts,
+            )
             assertEquals(3, effects.refreshes)
 
             registry.perform(BuiltInAction.CYCLE_SAFETY_MODE.id, null, null)
@@ -160,6 +168,15 @@ class TriggerSystemTest {
         BuiltInAction.entries.forEach { action -> labelRes(action) }
         val custom = planShortcuts(mapOf(TriggerSlot.SHORTCUT_2 to "my_action"))
         assertEquals(listOf("my_action"), custom.map { it.labelArg })
+        BuiltInAction.entries.forEach { action -> shortLabelRes(action) }
+    }
+
+    @Test
+    fun `action ids drop control characters and stop at 64 chars`() {
+        assertEquals("cycle_safety_mode", sanitizeActionId("cycle_\nsafety\u0000_mode"))
+        assertEquals("a".repeat(MAX_ACTION_ID_CHARS), sanitizeActionId("a".repeat(80)))
+        assertEquals(12, clampShortLabel("Push clipboard to PC").length)
+        assertEquals("Push clipboa", clampShortLabel("Push clipboard to PC"))
     }
 
     private fun TestScope.registry(
@@ -192,13 +209,16 @@ class TriggerSystemTest {
 private class RecordingEffects : TriggerEffects {
     val infos = mutableListOf<String>()
     val warnings = mutableListOf<String>()
+    val toasts = mutableListOf<String>()
     var refreshes: Int = 0
 
     override fun report(
         message: String,
         warn: Boolean,
+        toastMessage: String?,
     ) {
         if (warn) warnings += message else infos += message
+        toasts += toastMessage ?: message
     }
 
     override fun refreshSafetyTile() {

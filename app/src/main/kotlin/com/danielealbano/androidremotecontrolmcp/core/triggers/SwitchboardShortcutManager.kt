@@ -28,6 +28,7 @@ internal data class ShortcutPlan(
     val slot: String,
     val actionId: String,
     val labelRes: Int,
+    val shortLabelRes: Int,
     val labelArg: String?,
 )
 
@@ -40,15 +41,30 @@ internal fun labelRes(action: BuiltInAction): Int =
         BuiltInAction.CUSTOM_PROMPT_PUSH -> R.string.switchboard_action_custom_prompt_push
     }
 
+internal fun shortLabelRes(action: BuiltInAction): Int =
+    when (action) {
+        BuiltInAction.PUSH_SCREEN_TO_PC -> R.string.switchboard_action_push_screen_to_pc_short
+        BuiltInAction.PUSH_CLIPBOARD_TO_PC -> R.string.switchboard_action_push_clipboard_to_pc_short
+        BuiltInAction.OPEN_CONTROL_ASSISTANT -> R.string.switchboard_action_open_control_assistant_short
+        BuiltInAction.CYCLE_SAFETY_MODE -> R.string.switchboard_action_cycle_safety_mode_short
+        BuiltInAction.CUSTOM_PROMPT_PUSH -> R.string.switchboard_action_custom_prompt_push_short
+    }
+
 /** Up to four launcher shortcuts, in slot order. Blank ids are omitted. */
 internal fun planShortcuts(slots: Map<String, String>): List<ShortcutPlan> =
     LAUNCHER_SHORTCUT_SLOTS.mapNotNull { slot ->
         val actionId = slots[slot]?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
         val builtIn = BuiltInAction.fromId(actionId)
         if (builtIn == null) {
-            ShortcutPlan(slot, actionId, R.string.switchboard_shortcut_custom, actionId)
+            ShortcutPlan(
+                slot,
+                actionId,
+                R.string.switchboard_shortcut_custom,
+                R.string.switchboard_shortcut_custom,
+                actionId,
+            )
         } else {
-            ShortcutPlan(slot, actionId, labelRes(builtIn), null)
+            ShortcutPlan(slot, actionId, labelRes(builtIn), shortLabelRes(builtIn), null)
         }
     }
 
@@ -76,20 +92,16 @@ class SwitchboardShortcutManager
         internal fun publish(slots: Map<String, String>) {
             val shortcuts =
                 planShortcuts(slots).mapIndexed { index, plan ->
-                    val label =
-                        if (plan.labelArg == null) {
-                            context.getString(plan.labelRes)
-                        } else {
-                            context.getString(plan.labelRes, plan.labelArg)
-                        }
+                    val longLabel = formatLabel(plan.labelRes, plan.labelArg)
+                    val shortLabel = clampShortLabel(formatLabel(plan.shortLabelRes, plan.labelArg))
                     val launch =
                         Intent(RUN_ACTION)
                             .setClassName(context.packageName, ShortcutTriggerActivity::class.java.name)
                             .putExtra(EXTRA_ACTION_ID, plan.actionId)
                     ShortcutInfoCompat
                         .Builder(context, plan.slot)
-                        .setShortLabel(label)
-                        .setLongLabel(label)
+                        .setShortLabel(shortLabel)
+                        .setLongLabel(longLabel)
                         .setRank(index)
                         .setIcon(IconCompat.createWithResource(context, R.drawable.ic_switchboard_tile))
                         .setIntent(launch)
@@ -98,4 +110,9 @@ class SwitchboardShortcutManager
             runCatching { ShortcutManagerCompat.setDynamicShortcuts(context, shortcuts) }
                 .onFailure { error -> Log.w(TRIGGER_LOG_TAG, "Shortcut publish failed", error) }
         }
+
+        private fun formatLabel(
+            resId: Int,
+            arg: String?,
+        ): String = if (arg == null) context.getString(resId) else context.getString(resId, arg)
     }

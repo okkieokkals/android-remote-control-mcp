@@ -1,16 +1,23 @@
 package com.danielealbano.androidremotecontrolmcp.core.settings
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import com.danielealbano.androidremotecontrolmcp.core.safety.DEFAULT_BLOCKED_PACKAGES
 import com.danielealbano.androidremotecontrolmcp.core.safety.SafetyMode
 import com.danielealbano.androidremotecontrolmcp.core.triggers.DEFAULT_TRIGGER_SLOTS
 import com.danielealbano.androidremotecontrolmcp.core.triggers.TriggerSlot
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -85,6 +92,28 @@ class SwitchboardSettingsRepositoryTest {
         }
 
     @Test
+    fun `cold start cycle reads the persisted mode inside the edit`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val store = DelayedReadDataStore(emptyPreferences())
+            store.edit { prefs ->
+                prefs[SwitchboardPreferenceKeys.safetyMode] = SafetyMode.FULL_AUTO.name
+            }
+            val repo = SwitchboardSettingsRepository(store, backgroundScope)
+            assertEquals(SafetyMode.ASK_FIRST, repo.safetyMode.value)
+
+            val (previous, next) = repo.cycleSafetyMode()
+            assertEquals(SafetyMode.FULL_AUTO, previous)
+            assertEquals(SafetyMode.READ_ONLY, next)
+            assertEquals(SafetyMode.ASK_FIRST, repo.safetyMode.value)
+
+            store.release()
+            assertEquals(SafetyMode.READ_ONLY, repo.settings.first { it.safetyMode == SafetyMode.READ_ONLY }.safetyMode)
+            val (mode, blocked) = repo.readSafetyState()
+            assertEquals(SafetyMode.READ_ONLY, mode)
+            assertEquals(DEFAULT_BLOCKED_PACKAGES, blocked)
+        }
+
+    @Test
     fun `one slot update keeps the other default slots`() =
         runTest(UnconfinedTestDispatcher()) {
             val repo = repository("slot")
@@ -150,5 +179,32 @@ class SwitchboardSettingsRepositoryTest {
                 produceFile = { File(tempDir, "$name.preferences_pb") },
             )
         return SwitchboardSettingsRepository(store, backgroundScope)
+    }
+}
+
+/**
+ * [data] suspends until [release], so a repository built on it keeps the unhydrated default in its StateFlow.
+ * [updateData] still sees the preferences already written.
+ */
+private class DelayedReadDataStore(
+    initial: Preferences,
+) : DataStore<Preferences> {
+    private val current = AtomicReference(initial)
+    private val released = CompletableDeferred<Unit>()
+
+    override val data: Flow<Preferences> =
+        flow {
+            released.await()
+            emit(current.get())
+        }
+
+    override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
+        val next = transform(current.get())
+        current.set(next)
+        return next
+    }
+
+    fun release() {
+        released.complete(Unit)
     }
 }

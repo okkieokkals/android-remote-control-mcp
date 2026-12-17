@@ -6,5 +6,10 @@
     <string name="switchboard_action_open_control_assistant" translatable="false">Open assistant</string>
     <string name="switchboard_action_cycle_safety_mode" translatable="false">Cycle safety mode</string>
     <string name="switchboard_action_custom_prompt_push" translatable="false">Custom prompt</string>
+    <string name="switchboard_action_push_screen_to_pc_short" translatable="false">Push screen</string>
+    <string name="switchboard_action_push_clipboard_to_pc_short" translatable="false">Clipboard</string>
+    <string name="switchboard_action_open_control_assistant_short" translatable="false">Assistant</string>
+    <string name="switchboard_action_cycle_safety_mode_short" translatable="false">Safety mode</string>
+    <string name="switchboard_action_custom_prompt_push_short" translatable="false">Prompt</string>
     <string name="switchboard_shortcut_custom" translatable="false">%1$s</string>
 </resources>
